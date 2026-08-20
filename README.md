@@ -45,9 +45,18 @@ git checkout v-ep-01                   # or its tag
 | # | Episode | Pattern | Branch | Video |
 | --- | --- | --- | --- | --- |
 | 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | *coming soon* |
-| 2 | Monolith First (Yes, Really) | Monolith-first | *next* | |
+| 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | *coming soon* |
+| 3 | Bounded Contexts: How to Split a System | Bounded contexts | *next* | |
 
 *(The table grows one row per published episode.)*
+
+## Run the code
+
+```bash
+cd monolith && mvn spring-boot:run    # JDK 17+, no Docker, no database server
+```
+
+See [monolith/README.md](monolith/README.md) for the endpoints.
 
 ## Start here
 

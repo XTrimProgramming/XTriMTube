@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: xtrimtube-monolith
+
+  # The database runs INSIDE this JVM. No container, no connection string to a server,
+  # nothing to start first. That is the entire point of episode 2 — and the thing
+  # episode 4 gives up when Postgres arrives in Docker Compose.
+  datasource:
+    url: jdbc:h2:mem:xtrimtube;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # Pretty-printed responses: this repo is read by people following along with curl and a
+  # browser, and legibility is worth more here than the handful of bytes it costs.
+  jackson:
+    serialization:
+      indent-output: true
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.xtrimtube.monolith: INFO
