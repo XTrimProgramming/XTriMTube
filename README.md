@@ -54,9 +54,9 @@ The two documentation folders each explain themselves too:
 
 | # | Episode | Pattern | Branch | Video |
 | --- | --- | --- | --- | --- |
-| 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | *coming soon* |
-| 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | *coming soon* |
-| 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | *coming soon* |
+| 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | [Watch](https://youtu.be/Ec2Gja8GYXI) |
+| 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | [Watch](https://youtu.be/7Jnc6laXdAc) |
+| 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | [Watch](https://youtu.be/TogMbi1FVEA) |
 | 4 | Monorepo + Docker Compose Like a Pro | Compose profiles | *next* | |
 
 *(The table grows one row per published episode.)*

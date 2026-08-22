@@ -1,6 +1,6 @@
 # Pattern: Bounded Context
 
-**Episode:** 3 · **Video:** *(link after publish)* · **Services touched:** `monolith/` (analysis)
+**Episode:** 3 · **Video:** https://youtu.be/TogMbi1FVEA · **Services touched:** `monolith/` (analysis)
 
 ## The problem (what breaks without it)
 

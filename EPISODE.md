@@ -1,6 +1,6 @@
 # You are on Episode 3 — Bounded Contexts
 
-**Branch:** `ep-03-bounded-contexts` · **Video:** *(link after publish)* ·
+**Branch:** `ep-03-bounded-contexts` · **Video:** https://youtu.be/TogMbi1FVEA ·
 **Pattern:** [Bounded contexts](docs/patterns/bounded-contexts.md)
 
 > Every episode branch has this file at the root, rewritten for that episode. It tells you
