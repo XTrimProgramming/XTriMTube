@@ -1,0 +1,64 @@
+# The XTriMTube development environment.
+#
+# One command instead of a page of install instructions:
+#
+#   docker compose --profile core up -d
+#
+# PROFILES are the point of this file, not a flourish. By season 5 it also holds Kafka,
+# MinIO and Elasticsearch, and nobody should boot a search cluster to demo a foreign key.
+# A service with a profile starts ONLY when that profile is asked for.
+#
+#   core    postgres  — the database the app needs
+#   cache   redis     — arrives properly in the caching season (25+)
+#
+# Every service declares a healthcheck and a memory cap. The healthcheck is what makes
+# "one command" true: without `condition: service_healthy` the app races Postgres on a
+# cold start and loses. The caps exist because this whole platform shares one 32GB
+# machine — see ROADMAP.md.
+#
+# This file is the DEVELOPMENT environment. It is not a production deployment and is not
+# trying to be — see docs/adr/0003-compose-for-local-only.md.
+
+name: xtrimtube
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["core"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-xtrimtube}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xtrimtube}
+      POSTGRES_DB: ${POSTGRES_DB:-xtrimtube}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # A named volume is why data survives `docker compose restart` — the difference
+      # episode 4 demonstrates against episode 2's in-process H2.
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready, not a port check: the port opens several seconds before the server
+      # will actually accept a connection, and that gap is the cold-start race.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-xtrimtube} -d ${POSTGRES_DB:-xtrimtube}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    mem_limit: 512m
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

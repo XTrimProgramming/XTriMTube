@@ -34,6 +34,7 @@ Every file here has the same three sections:
 | --- | --- | --- | --- |
 | [0001](0001-monolith-first.md) | Monolith first, strangle later | 2 | accepted |
 | [0002](0002-identity-extracted-first.md) | Identity is the first context extracted | 3 | accepted |
+| [0003](0003-compose-for-local-only.md) | Compose is the dev environment, not a deployment target | 4 | accepted |
 
 *New ADRs are added by the episode that makes the decision. If you are reading a single
 episode's branch, [`EPISODE.md`](../../EPISODE.md) at the repo root lists what that episode

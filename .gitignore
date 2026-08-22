@@ -10,6 +10,9 @@ __pycache__/
 # environment & secrets — never committed
 .env
 .env.*
+# …except the template. It carries no secrets and the docs link to it, so ignoring
+# it silently shipped a README pointing at a file that was not in the repo.
+!.env.example
 *.pem
 
 # tooling & OS noise

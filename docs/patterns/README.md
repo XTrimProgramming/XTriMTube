@@ -29,6 +29,7 @@ about it.
 | [Capacity estimation](capacity-estimation.md) | 1 | `ep-01-series-blueprint` |
 | [Monolith first](monolith-first.md) | 2 | `ep-02-monolith-first` |
 | [Bounded contexts](bounded-contexts.md) | 3 | `ep-03-bounded-contexts` |
+| [Development environment as code](dev-environment-as-code.md) | 4 | `ep-04-compose` |
 
 *Each episode adds one. If you are on a single episode's branch,
 [`EPISODE.md`](../../EPISODE.md) at the repo root lists everything that episode added.*

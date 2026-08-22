@@ -57,7 +57,8 @@ The two documentation folders each explain themselves too:
 | 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | *coming soon* |
 | 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | *coming soon* |
 | 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | *coming soon* |
-| 4 | Monorepo + Docker Compose Like a Pro | Compose profiles | *next* | |
+| 4 | Monorepo + Docker Compose Like a Pro | [Dev environment as code](docs/patterns/dev-environment-as-code.md) | `ep-04-compose` | *coming soon* |
+| 5 | Strangler Fig Pattern | Strangler fig | *next* | |
 
 *(The table grows one row per published episode.)*
 
@@ -65,6 +66,13 @@ The two documentation folders each explain themselves too:
 
 ```bash
 cd monolith && mvn spring-boot:run    # JDK 17+, no Docker, no database server
+```
+
+…or with a real database, from episode 4 onward:
+
+```bash
+cd infra && docker compose --profile core up -d --wait
+cd ../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run
 ```
 
 See [monolith/README.md](monolith/README.md) for the endpoints.

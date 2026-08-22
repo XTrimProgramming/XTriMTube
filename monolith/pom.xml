@@ -35,10 +35,20 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
-    <!-- The whole database, inside this process. Episode 4 swaps it for Postgres. -->
+    <!-- Episode 2's database: the whole thing, inside this process. Still the DEFAULT
+         profile, so every earlier episode's branch runs with no Docker at all, and
+         `mvn test` stays a ten-second gate. -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
+    <!-- Episode 4: the `docker` profile talks to a real Postgres in a container. Opt-in,
+         not a replacement — see src/main/resources/application-docker.yml. -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
 

@@ -1,22 +1,32 @@
 package com.xtrimtube.monolith;
 
 import java.lang.management.ManagementFactory;
+import java.sql.SQLException;
 import java.util.List;
+import javax.sql.DataSource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Proof of the episode's claim, served by the thing making it: every context of this
- * platform is answering from a single operating-system process, against a database that
- * lives inside that same process.
+ * platform is answering from a single operating-system process.
  *
- * <p>Come back to this endpoint in episode 6 and the honest answer will need several
- * lines — that is the trade being made visible.
+ * <p><b>The database line is read from the live connection, never hardcoded.</b> It used
+ * to be the literal string "H2, in-process" — true in episode 2, and a lie the moment
+ * episode 4 added a Postgres profile. An endpoint whose whole purpose is to prove a claim
+ * on camera has to derive that claim, or it becomes the most confidently wrong thing in
+ * the repository.
  */
 @RestController
 @RequestMapping("/api")
 public class SystemController {
+
+    private final DataSource dataSource;
+
+    public SystemController(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     @GetMapping("/whoami")
     public ProcessInfo whoami() {
@@ -25,8 +35,28 @@ public class SystemController {
                 "xtrimtube-monolith",
                 ProcessHandle.current().pid(),
                 List.of("channels", "videos"),
-                "H2, in-process (no container, no server)",
+                describeDatabase(),
                 runtime.getUptime() / 1000);
+    }
+
+    /**
+     * What we are actually talking to — product, version, and where it lives.
+     *
+     * <p>An in-process H2 URL and a Postgres URL look nothing alike, and that difference
+     * is the entire subject of episode 4, so we show the URL rather than summarising it.
+     */
+    private String describeDatabase() {
+        try (var connection = dataSource.getConnection()) {
+            var meta = connection.getMetaData();
+            var where = meta.getURL().startsWith("jdbc:h2:mem")
+                    ? "in-process, dies with this JVM"
+                    : "a server this process connects to";
+            return "%s %s — %s (%s)"
+                    .formatted(meta.getDatabaseProductName(), meta.getDatabaseProductVersion(),
+                            meta.getURL(), where);
+        } catch (SQLException e) {
+            return "unavailable: " + e.getMessage();
+        }
     }
 
     public record ProcessInfo(

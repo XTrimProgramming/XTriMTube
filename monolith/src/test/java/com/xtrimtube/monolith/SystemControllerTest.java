@@ -26,7 +26,20 @@ class SystemControllerTest {
                 .andExpect(jsonPath("$.pid").isNumber())
                 .andExpect(jsonPath("$.contexts.length()").value(2))
                 .andExpect(jsonPath("$.contexts[0]").value("channels"))
-                .andExpect(jsonPath("$.contexts[1]").value("videos"))
+                .andExpect(jsonPath("$.contexts[1]").value("videos"));
+    }
+
+    /**
+     * The database line is DERIVED from the live connection, not hardcoded — so it stays
+     * true when the `docker` profile points the same code at Postgres. Tests run on the
+     * default profile, so what it must report here is H2, in-process.
+     */
+    @Test
+    void reportsTheDatabaseItIsActuallyConnectedTo() throws Exception {
+        mvc.perform(get("/api/whoami"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.database").value(org.hamcrest.Matchers.containsString("H2")))
+                .andExpect(jsonPath("$.database").value(org.hamcrest.Matchers.containsString("jdbc:h2:mem")))
                 .andExpect(jsonPath("$.database").value(org.hamcrest.Matchers.containsString("in-process")));
     }
 }
