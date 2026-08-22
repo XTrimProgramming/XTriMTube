@@ -1,6 +1,6 @@
 # You are on Episode 4 — Docker Compose
 
-**Branch:** `ep-04-compose` · **Video:** *(link after publish)* ·
+**Branch:** `ep-04-compose` · **Video:** https://youtu.be/vPvyeR_mWOg ·
 **Pattern:** [Development environment as code](docs/patterns/dev-environment-as-code.md)
 
 > Every episode branch has this file at the root, rewritten for that episode. It tells you

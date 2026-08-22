@@ -1,6 +1,6 @@
 # Pattern: Development Environment as Code
 
-**Episode:** 4 · **Video:** *(link after publish)* · **Services touched:** `infra/`, `monolith/`
+**Episode:** 4 · **Video:** https://youtu.be/vPvyeR_mWOg · **Services touched:** `infra/`, `monolith/`
 
 ## The problem (what breaks without it)
 
