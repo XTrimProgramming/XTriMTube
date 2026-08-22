@@ -36,9 +36,19 @@ git checkout ep-01-series-blueprint    # the branch an episode names
 git checkout v-ep-01                   # or its tag
 ```
 
-`main` always holds the latest state of the system. Each episode branch carries a
-`docs/patterns/<pattern>.md` for the pattern it teaches — including a two-sentence
-**Interview soundbite** you can use verbatim.
+`main` always holds the latest state of the system.
+
+**Every episode branch has an [`EPISODE.md`](EPISODE.md) at the root.** It is the first
+thing to open after checking out a branch: it lists exactly which files that episode
+added, in reading order, and which parts of the repo arrived earlier. You never have to
+guess which code the video was about.
+
+The two documentation folders each explain themselves too:
+
+- [`docs/patterns/`](docs/patterns/README.md) — one file per pattern the series teaches,
+  each with a two-sentence **Interview soundbite** you can use verbatim
+- [`docs/adr/`](docs/adr/README.md) — Architecture Decision Records: why this system is
+  the way it is, one decision per file
 
 ## Episodes
 
@@ -46,7 +56,8 @@ git checkout v-ep-01                   # or its tag
 | --- | --- | --- | --- | --- |
 | 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | *coming soon* |
 | 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | *coming soon* |
-| 3 | Bounded Contexts: How to Split a System | Bounded contexts | *next* | |
+| 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | *coming soon* |
+| 4 | Monorepo + Docker Compose Like a Pro | Compose profiles | *next* | |
 
 *(The table grows one row per published episode.)*
 
