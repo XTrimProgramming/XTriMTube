@@ -1,6 +1,6 @@
 # Pattern: Monolith First
 
-**Episode:** 2 · **Video:** *(link after publish)* · **Services touched:** `monolith/`
+**Episode:** 2 · **Video:** https://youtu.be/7Jnc6laXdAc · **Services touched:** `monolith/`
 
 ## The problem (what breaks without it)
 
