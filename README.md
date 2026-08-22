@@ -44,7 +44,7 @@ git checkout v-ep-01                   # or its tag
 
 | # | Episode | Pattern | Branch | Video |
 | --- | --- | --- | --- | --- |
-| 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | *coming soon* |
+| 1 | System Design From Zero: We're Building YouTube | [Capacity estimation](docs/patterns/capacity-estimation.md) | `ep-01-series-blueprint` | [Watch](https://youtu.be/Ec2Gja8GYXI) |
 | 2 | Monolith First (Yes, Really) | Monolith-first | *next* | |
 
 *(The table grows one row per published episode.)*

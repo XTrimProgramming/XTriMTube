@@ -1,6 +1,6 @@
 # Pattern: Capacity Estimation (back-of-envelope)
 
-**Episode:** 1 · **Video:** *(link after publish)* · **Services touched:** none yet — this sizes the whole system
+**Episode:** 1 · **Video:** https://youtu.be/Ec2Gja8GYXI · **Services touched:** none yet — this sizes the whole system
 
 ## The problem (what breaks without it)
 
