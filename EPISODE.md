@@ -1,75 +1,53 @@
-# You are on Episode 4 — Docker Compose
+# You are on `main` — the latest state of the system
 
-**Branch:** `ep-04-compose` · **Video:** https://youtu.be/vPvyeR_mWOg ·
-**Pattern:** [Development environment as code](docs/patterns/dev-environment-as-code.md)
+`main` holds everything built so far, all episodes combined. **It is not an episode.** If
+you arrived from a video and want the code exactly as that episode left it, check out its
+branch — every episode branch has this file rewritten to describe that episode: what it
+added, in what reading order, and how to run it.
 
-> Every episode branch has this file at the root, rewritten for that episode. It tells you
-> exactly which files that episode added, in what order to read them, and how to run it.
+| # | Episode | Branch | Video |
+| --- | --- | --- | --- |
+| 1 | System Design From Zero | `ep-01-series-blueprint` | [Watch](https://youtu.be/Ec2Gja8GYXI) |
+| 2 | Monolith First | `ep-02-monolith-first` | [Watch](https://youtu.be/7Jnc6laXdAc) |
+| 3 | Bounded Contexts | `ep-03-bounded-contexts` | [Watch](https://youtu.be/TogMbi1FVEA) |
+| 4 | Docker Compose | `ep-04-compose` | [Watch](https://youtu.be/vPvyeR_mWOg) |
 
-## What this episode is about
+```bash
+git checkout ep-02-monolith-first    # then open EPISODE.md
+```
 
-Episode 2 ran on an in-process database so the lesson could be "one process" instead of
-"here is how to install Postgres". That debt comes due now. This episode gives the project
-a real development environment — one command, a real database, and profiles so later
-episodes can boot only the slice they need.
+## What is here right now
 
-**The proof:** publish a video, restart the database container, and the video is still
-there. Episode 2's database died with the process; this one does not.
-
-## Read these — new in this episode, in this order
-
-| # | File | Why |
+| Area | What it is | From |
 | --- | --- | --- |
-| 1 | [docs/patterns/dev-environment-as-code.md](docs/patterns/dev-environment-as-code.md) | The pattern: why "works on my machine" is predictable, and the three details (healthchecks, profiles, volumes) that separate a compose file that works from one people fight |
-| 2 | [infra/docker-compose.yml](infra/docker-compose.yml) | **The artifact.** Postgres and Redis, each with a healthcheck, a memory cap and a profile |
-| 3 | [monolith/src/main/resources/application-docker.yml](monolith/src/main/resources/application-docker.yml) | The Spring profile that points the same code at Postgres — opt-in, so the default stays H2 |
-| 4 | [docs/adr/0003-compose-for-local-only.md](docs/adr/0003-compose-for-local-only.md) | Compose is the dev environment and never the deployment target |
-
-Also changed: [`SystemController`](monolith/src/main/java/com/xtrimtube/monolith/SystemController.java)
-now **derives** the database line from the live connection instead of hardcoding
-`"H2, in-process"`. That string was true in episode 2 and became a lie the moment this
-episode added a Postgres profile — an endpoint whose job is to prove a claim has to derive
-it. A ninth test covers exactly that.
+| [`monolith/`](monolith) | The whole platform today: channels and videos, one Spring Boot process, 9 tests | Episode 2 |
+| [`infra/`](infra) | The development environment — Postgres and Redis, profiles, healthchecks | Episode 4 |
+| [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
+| [`docs/context-map.md`](docs/context-map.md) | The bounded contexts, and the order they leave the monolith in | Episode 3 |
+| [`docs/patterns/`](docs/patterns/README.md) | One file per pattern the series teaches, each with an interview soundbite | Every episode |
+| [`docs/adr/`](docs/adr/README.md) | Why this system is the way it is — one decision per file | Every episode |
 
 ## Run it
 
-Nothing has to change if you liked episode 2 — the default profile is still H2, with no
-Docker at all:
-
 ```bash
-cd monolith && mvn spring-boot:run
+cd monolith && mvn spring-boot:run          # JDK 17+, no Docker at all
 ```
 
-With the real database:
+With a real database:
 
 ```bash
-cd infra && docker compose --profile core up -d --wait   # blocks until postgres is HEALTHY
+cd infra && docker compose --profile core up -d --wait
 cd ../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run
-curl localhost:8080/api/whoami                       # reports PostgreSQL 16 and the JDBC URL
+curl localhost:8080/api/whoami
 ```
 
-Then the thing episode 2 could not do:
+## What is coming
 
-```bash
-curl -X POST localhost:8080/api/videos -H "Content-Type: application/json" \
-  -d '{"title":"Data that survives a restart","channelHandle":"@xtrimprogramming","durationSeconds":611}'
-cd ../infra && docker compose restart postgres
-curl localhost:8080/api/videos/7                     # still there
-```
-
-## Already here, from earlier episodes
-
-| From | What | Where |
-| --- | --- | --- |
-| Episode 3 | The context map and the boundaries services will follow | [docs/context-map.md](docs/context-map.md) |
-| Episode 2 | The monolith — two contexts, one process, now 9 tests | [`monolith/`](monolith) |
-| Episode 1 | Requirements, capacity math, target architecture | [docs/blueprint.md](docs/blueprint.md) |
-
-## Where this goes next
-
-- **Episode 5** — the strangler fig: `channel/` becomes `identity-service`
-- **Episode 6** — database per service, where the `Video → Channel` foreign key breaks
+Episode 5 cuts the first service out of the monolith with the strangler fig — identity
+first, because it is a leaf in the dependency graph
+([ADR-0002](docs/adr/0002-identity-extracted-first.md)). Episode 6 then splits its
+database, which is where the `Video → Channel` foreign key finally breaks.
 
 ---
 
-*Full series index and every episode branch: [README.md](README.md)*
+*Full series index: [README.md](README.md) · 60 episodes, one pattern each.*
