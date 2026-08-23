@@ -1,0 +1,12 @@
+# Tests run against in-memory H2, so `mvn test` needs no Docker and no Postgres — the
+# same trade the monolith makes. The parity gap that creates is named honestly in
+# docs/patterns/dev-environment-as-code.md; Testcontainers closes it in a later episode.
+spring:
+  datasource:
+    url: jdbc:h2:mem:identity;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

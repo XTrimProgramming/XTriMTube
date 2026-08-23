@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: identity-service
+
+  # The SAME database the monolith uses. For one episode only: the service boundary moves
+  # first, the data boundary follows in episode 6. Doing both at once would hide which
+  # problems come from the network and which come from two databases.
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:xtrimtube}
+    username: ${DB_USER:xtrimtube}
+    password: ${DB_PASSWORD:xtrimtube}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      # `validate`, not `update`: the monolith owns this schema for now, and two services
+      # both trying to migrate one database is exactly the trap episode 6 is about.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+server:
+  port: 8081
+
+logging:
+  level:
+    com.xtrimtube.identity: INFO
