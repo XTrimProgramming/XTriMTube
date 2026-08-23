@@ -12,6 +12,7 @@ added, in what reading order, and how to run it.
 | 3 | Bounded Contexts | `ep-03-bounded-contexts` | [Watch](https://youtu.be/TogMbi1FVEA) |
 | 4 | Docker Compose | `ep-04-compose` | [Watch](https://youtu.be/vPvyeR_mWOg) |
 | 5 | The Strangler Fig | `ep-05-strangler-fig` | [Watch](https://youtu.be/A5l_P0rNwLs) |
+| 6 | Database per Service | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
 
 ```bash
 git checkout ep-02-monolith-first    # then open EPISODE.md
@@ -21,9 +22,9 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 | Area | What it is | From |
 | --- | --- | --- |
-| [`monolith/`](monolith) | The whole platform today: channels and videos, one Spring Boot process, 9 tests | Episode 2 |
-| [`infra/`](infra) | The development environment — Postgres and Redis, profiles, healthchecks | Episode 4 |
-| [`services/identity-service/`](services/identity-service) | The first service strangled out of the monolith, port 8081 | Episode 5 |
+| [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process, 10 tests | Episode 2 |
+| [`services/identity-service/`](services/identity-service) | Channels — its own process, its own database, port 8081 | Episodes 5-6 |
+| [`infra/`](infra) | The development environment — **two** Postgres servers now, Redis, profiles, healthchecks | Episodes 4, 6 |
 | [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
 | [`docs/context-map.md`](docs/context-map.md) | The bounded contexts, and the order they leave the monolith in | Episode 3 |
 | [`docs/patterns/`](docs/patterns/README.md) | One file per pattern the series teaches, each with an interview soundbite | Every episode |
@@ -31,23 +32,32 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 ## Run it
 
-```bash
-cd monolith && mvn spring-boot:run          # JDK 17+, no Docker at all
-```
-
-With a real database:
+**Since episode 6 this needs Docker.** The two services own separate databases, and half of
+every video response comes from the other service — so no single process can answer
+`/api/videos` on its own any more. Three terminals:
 
 ```bash
-cd infra && docker compose --profile core up -d --wait
-cd ../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run
-curl localhost:8080/api/whoami
+cd infra && docker compose --profile core up -d --wait   # two databases: 5432 and 5433
+cd ../services/identity-service && mvn spring-boot:run   # 8081
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
 ```
+
+```bash
+curl localhost:8080/api/whoami     # owns: videos. proxies: channels.
+curl localhost:8081/api/whoami     # owns: channels. its own database.
+curl localhost:8080/api/videos/1   # one response, assembled from two databases
+```
+
+The monolith alone still starts with `mvn spring-boot:run` against in-process H2, and its
+tests need nothing at all — but anything needing a channel name will answer 503, because
+the service that owns channels is not running. Episodes 1-4 are the branches to check out
+for a genuinely dependency-free run.
 
 ## What is coming
 
-Episode 6 splits the database. identity-service still reads the monolith's Postgres, so
-the `Video → Channel` join has kept working since episode 2 — that is the last thing
-holding the two services together, and it is the next thing to break.
+Episode 7 gives identity-service the other half of its job. It knows who a user *is*; next
+it has to prove that to every other service — with no shared session store to look them up
+in, because episode 6 just finished establishing that services do not share databases.
 
 ---
 

@@ -1,33 +1,54 @@
 # The XTriMTube Monolith
 
-Episode 2. Channels and videos, **one process, one database**, on purpose —
-see [ADR-0001](../docs/adr/0001-monolith-first.md) and the
+Started life in episode 2 as channels and videos in **one process, one database** — see
+[ADR-0001](../docs/adr/0001-monolith-first.md) and the
 [monolith-first pattern doc](../docs/patterns/monolith-first.md).
+
+**Episode 6 took the channels away.** This service now owns exactly one thing, videos, and
+gets channel details from identity-service over HTTP. `/api/channels/**` still answers here
+because the facade kept the old address ([ADR-0004](../docs/adr/0004-facade-keeps-the-monolith-address.md)),
+but it only forwards — the data lives in another database this process cannot read
+([ADR-0005](../docs/adr/0005-identity-owns-its-own-database.md)).
 
 ## Run it
 
-Needs a JDK 17+ and Maven. Nothing else — no Docker, no database server.
+**Docker is required from episode 6 on.** identity-service has no in-process fallback — it
+owns a Postgres database, which is the whole point — and half of every video response comes
+from it. Three terminals:
 
 ```bash
-mvn spring-boot:run
+cd ../infra && docker compose --profile core up -d --wait   # two databases: 5432, 5433
+cd ../services/identity-service && mvn spring-boot:run      # 8081
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
 ```
 
+`mvn spring-boot:run` on its own still starts this service against in-process H2, and
+`/api/whoami`, `/api/videos/{id}` for its own columns and the tests all work that way. But
+anything needing a channel name will answer 503, because the service that owns channels is
+not running. Episodes 1-4 are the branches to check out for a genuinely dependency-free run.
+
 ```bash
-curl localhost:8080/api/whoami     # one pid, both contexts, in-process database
-curl localhost:8080/api/videos     # videos joined to their channels
-curl localhost:8080/api/channels
+curl localhost:8080/api/whoami     # owns: videos. proxies: channels
+curl localhost:8080/api/videos     # composed from two services, one batch lookup
+curl localhost:8080/api/channels   # forwarded to 8081, not read from here
 curl localhost:8080/api/channels/@xtrimprogramming
 ```
 
-Publish a video:
+Publish a video — note that this asks identity-service whether the channel exists before
+inserting, because no foreign key can check it any more:
 
 ```bash
 curl -X POST localhost:8080/api/videos -H "Content-Type: application/json" \
   -d '{"title":"Bounded contexts","channelHandle":"@xtrimprogramming","durationSeconds":900}'
 ```
 
-The H2 console is at <http://localhost:8080/h2-console>
-(JDBC URL `jdbc:h2:mem:xtrimtube`, user `sa`, no password).
+Stop identity-service and ask for `/api/videos` again: **503**. That is not a bug, it is
+the availability cost of the split, stated honestly by
+[`UnreachableDependencyAdvice`](src/main/java/com/xtrimtube/monolith/UnreachableDependencyAdvice.java).
+
+On the default profile the H2 console is at <http://localhost:8080/h2-console>
+(JDBC URL `jdbc:h2:mem:xtrimtube`, user `sa`, no password). It is disabled under `docker`,
+where there is nothing for it to show.
 
 ## Tests
 
@@ -35,25 +56,30 @@ The H2 console is at <http://localhost:8080/h2-console>
 mvn test
 ```
 
-Eight tests against a real in-memory database in ~10 seconds. Speed like that is one of
-the things a monolith buys you, and one of the things distribution takes away.
+Ten tests in ~10 seconds, with identity-service mocked — no ports, no containers. One of
+them is a guard rather than a check: `listComposesEveryVideoWithExactlyOneLookup` fails the
+build if composing a page of videos ever costs more than a single call, because the obvious
+implementation costs one per video.
 
 ## Layout
 
 ```
 src/main/java/com/xtrimtube/monolith/
-├── MonolithApplication.java     # the single entry point
-├── SystemController.java        # /api/whoami — the "one process" proof
-├── DemoData.java                # seeds 3 channels + 6 videos on startup
-├── channel/                     # identity context → identity-service (episode 5)
-└── video/                       # catalogue context
+├── MonolithApplication.java            # the single entry point
+├── SystemController.java               # /api/whoami — what this process owns vs proxies
+├── UnreachableDependencyAdvice.java    # 503 when identity-service is gone
+├── DemoData.java                       # seeds 6 videos — channels are not ours to seed
+├── channel/                            # a proxy and an HTTP client. No entity, no table.
+└── video/                              # the catalogue context: the only data we own
 ```
 
-Those two packages are the **bounded contexts** episode 3 names and episode 5 starts
-extracting. The `Video → Channel` foreign key is deliberate: it is the cheapest thing in
-the world today and the hardest thing to give up later.
+The `channel/` package is worth opening for what is *missing* from it. It had an entity, a
+repository and a table until episode 6; what is left is a client for somebody else's
+service. That is what finishing a strangler fig looks like from the inside.
 
 ## This code is temporary by design
 
-Episode 5 strangles it. Episode 6 splits its database. Nothing here is meant to survive
-the series unchanged — that is the curriculum, not an accident.
+Episode 5 strangled the channels out of it. Episode 6 split its database. The composition
+in `VideoController` is the next thing to go — a cache (episode 25) and event-carried state
+(episodes 30 and 32) both replace it. Nothing here is meant to survive the series
+unchanged; that is the curriculum, not an accident.

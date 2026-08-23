@@ -1,60 +1,40 @@
 package com.xtrimtube.monolith.channel;
 
 import java.util.List;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
- * The facade the strangler fig grows around.
+ * What is left of the facade once the strangle is finished.
  *
- * <p>Callers still hit {@code localhost:8080/api/channels}, exactly as they did in episode
- * 2. Behind that unchanged address, one of two things now happens: the monolith answers
- * from its own tables, or it forwards to identity-service. {@link ChannelRouting} decides,
- * and it can be flipped at runtime.
+ * <p>Episode 5 had two implementations behind this class and a switch to choose between
+ * them. Episode 6 deleted the local one, along with the monolith's {@code Channel} entity
+ * and its table — so there is nothing left to choose. Every call forwards.
  *
- * <p><b>The response body is identical either way.</b> That is the requirement, not a
- * nice-to-have: if a caller could tell the difference, the migration would not be
- * invisible and the pattern would have failed. The only clue is the {@code X-Served-By}
- * header, which exists so the shift can be SEEN — proof belongs in the envelope, never in
- * the payload.
+ * <p>It still exists, rather than telling callers to go to port 8081 themselves, because
+ * the promise the strangler fig made in episode 5 was that the address would not change.
+ * A permanent proxy in the application is not the end state either: episode 9 puts an API
+ * gateway in front of everything, and this forwarding rule belongs there.
  */
 @RestController
 @RequestMapping("/api/channels")
 public class ChannelController {
 
-    /** Not part of the contract — a window for humans, and for the episode 5 demo. */
-    public static final String SERVED_BY = "X-Served-By";
+    private final RemoteChannelClient identity;
 
-    private final ChannelRepository channels;
-    private final RemoteChannelClient remote;
-    private final ChannelRouting routing;
-
-    public ChannelController(ChannelRepository channels, RemoteChannelClient remote, ChannelRouting routing) {
-        this.channels = channels;
-        this.remote = remote;
-        this.routing = routing;
+    public ChannelController(RemoteChannelClient identity) {
+        this.identity = identity;
     }
 
     @GetMapping
-    public ResponseEntity<List<ChannelResponse>> list() {
-        var body = routing.isRemote()
-                ? remote.list()
-                : channels.findAll().stream().map(ChannelResponse::of).toList();
-        return ResponseEntity.ok().header(SERVED_BY, routing.servedBy()).body(body);
+    public List<ChannelResponse> list() {
+        return identity.list();
     }
 
     @GetMapping("/{handle}")
-    public ResponseEntity<ChannelResponse> byHandle(@PathVariable String handle) {
-        var body = routing.isRemote()
-                ? remote.byHandle(handle)
-                : channels.findByHandle(handle)
-                        .map(ChannelResponse::of)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No channel " + handle));
-        return ResponseEntity.ok().header(SERVED_BY, routing.servedBy()).body(body);
+    public ChannelResponse byHandle(@PathVariable String handle) {
+        return identity.byHandle(handle);
     }
 }

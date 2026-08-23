@@ -46,6 +46,30 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
+  # Episode 6: identity-service gets its OWN database server, not another schema in the
+  # one above. A second schema would still let someone write a cross-database join, and
+  # would still tie both services to one server's uptime and one upgrade window — the
+  # shared-database trap wearing a hat. Two containers make the boundary physical.
+  identity-postgres:
+    image: postgres:16-alpine
+    profiles: ["core"]
+    environment:
+      POSTGRES_USER: ${IDENTITY_DB_USER:-identity}
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity}
+      POSTGRES_DB: ${IDENTITY_DB_NAME:-identity}
+    ports:
+      - "${IDENTITY_DB_PORT:-5433}:5432"
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${IDENTITY_DB_USER:-identity} -d ${IDENTITY_DB_NAME:-identity}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    mem_limit: 512m
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     profiles: ["cache"]
@@ -62,3 +86,4 @@ services:
 
 volumes:
   postgres-data:
+  identity-data:

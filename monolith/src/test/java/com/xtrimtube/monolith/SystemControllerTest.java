@@ -17,16 +17,21 @@ class SystemControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    /** The episode's claim, asserted: both contexts, one process. */
+    /**
+     * Episode 6's claim, asserted: this process owns videos and nothing else. Channels are
+     * still served from this address, but only by forwarding — the data belongs to another
+     * service with another database.
+     */
     @Test
-    void reportsBothContextsFromOneProcess() throws Exception {
+    void reportsThatItOwnsVideosAndOnlyProxiesChannels() throws Exception {
         mvc.perform(get("/api/whoami"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.application").value("xtrimtube-monolith"))
                 .andExpect(jsonPath("$.pid").isNumber())
-                .andExpect(jsonPath("$.contexts.length()").value(2))
-                .andExpect(jsonPath("$.contexts[0]").value("channels"))
-                .andExpect(jsonPath("$.contexts[1]").value("videos"));
+                .andExpect(jsonPath("$.owns.length()").value(1))
+                .andExpect(jsonPath("$.owns[0]").value("videos"))
+                .andExpect(jsonPath("$.proxies.length()").value(1))
+                .andExpect(jsonPath("$.proxies[0]").value("channels -> identity-service"));
     }
 
     /**

@@ -21,9 +21,11 @@ place by accident.
 
 ```mermaid
 flowchart LR
-    subgraph now["In the monolith today"]
-        ID["Identity & Channels<br/><i>handle, display name</i>"]
+    subgraph mono["Monolith · postgres:5432"]
         CAT["Catalogue<br/><i>title, duration</i>"]
+    end
+    subgraph idsvc["identity-service · identity-postgres:5433"]
+        ID["Identity & Channels<br/><i>handle, display name</i>"]
     end
     subgraph later["Coming later"]
         MED["Media pipeline<br/><i>renditions</i>"]
@@ -31,15 +33,22 @@ flowchart LR
         TIC["Ticketing<br/><i>seats, holds</i>"]
     end
 
-    CAT -- "channel display name<br/>(the one crossing today)" --> ID
+    CAT -- "channel display name<br/><b>HTTP, since ep 6</b>" --> ID
     MED -- "video id" --> CAT
     ENG -- "video id, channel id" --> CAT
     TIC -- "channel id" --> ID
 ```
 
-Every arrow is a **read across a boundary**. Today the single arrow that exists is a JPA
-join inside one transaction. After episode 6 that same arrow is a network call that can
-time out — the arrows are where all the difficulty of this series lives.
+Every arrow is a **read across a boundary**. Episode 3 predicted that the single arrow which
+exists today — a JPA join inside one transaction — would become a network call. Episode 6
+made that true: the two contexts are now in two databases, the join is an HTTP request, and
+the arrow can time out, return stale data, or fail outright.
+
+The arrows are where all the difficulty of this series lives, and this is the episode that
+proves it. Each remaining one costs the same three things when it is drawn for real —
+latency, availability and consistency — which is why the extraction order below matters more
+than it looks. See [database per service](patterns/database-per-service.md) and
+[ADR-0005](adr/0005-identity-owns-its-own-database.md).
 
 ## Where "video" means different things
 
@@ -61,7 +70,7 @@ technical one.
 | # | Move | Episode | Forcing function |
 | --- | --- | --- | --- |
 | 1 | Identity & Channels out | 5 | it is a leaf — see **[ADR-0002](adr/0002-identity-extracted-first.md)** for the reasoning and what it costs us |
-| 2 | Split its database | 6 | only once the service boundary is proven |
+| 2 | Split its database | 6 | only once the service boundary is proven — **[ADR-0005](adr/0005-identity-owns-its-own-database.md)** records what that cost |
 | 3 | Media pipeline out | 11+ | a genuinely different scaling profile: CPU-bound and bursty |
 | 4 | Ticketing out | 34+ | different failure and consistency requirements from the rest of the platform |
 
