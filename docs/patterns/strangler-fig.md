@@ -1,6 +1,6 @@
 # Pattern: Strangler Fig
 
-**Episode:** 5 · **Video:** *(link after publish)* · **Services touched:** `monolith/`, `services/identity-service/`
+**Episode:** 5 · **Video:** https://youtu.be/A5l_P0rNwLs · **Services touched:** `monolith/`, `services/identity-service/`
 
 ## The problem (what breaks without it)
 

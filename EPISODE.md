@@ -1,6 +1,6 @@
 # You are on Episode 5 — The Strangler Fig
 
-**Branch:** `ep-05-strangler-fig` · **Video:** *(link after publish)* ·
+**Branch:** `ep-05-strangler-fig` · **Video:** https://youtu.be/A5l_P0rNwLs ·
 **Pattern:** [Strangler fig](docs/patterns/strangler-fig.md)
 
 > Every episode branch has this file at the root, rewritten for that episode. It tells you

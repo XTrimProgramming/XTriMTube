@@ -58,7 +58,7 @@ The two documentation folders each explain themselves too:
 | 2 | Monolith First: Why Microservices Come Later | [Monolith first](docs/patterns/monolith-first.md) | `ep-02-monolith-first` | [Watch](https://youtu.be/7Jnc6laXdAc) |
 | 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | [Watch](https://youtu.be/TogMbi1FVEA) |
 | 4 | Monorepo + Docker Compose Like a Pro | [Dev environment as code](docs/patterns/dev-environment-as-code.md) | `ep-04-compose` | [Watch](https://youtu.be/vPvyeR_mWOg) |
-| 5 | Strangler Fig Pattern | [Strangler fig](docs/patterns/strangler-fig.md) | `ep-05-strangler-fig` | *coming soon* |
+| 5 | Strangler Fig Pattern | [Strangler fig](docs/patterns/strangler-fig.md) | `ep-05-strangler-fig` | [Watch](https://youtu.be/A5l_P0rNwLs) |
 | 6 | Database per Service | Database per service | *next* | |
 
 *(The table grows one row per published episode.)*
