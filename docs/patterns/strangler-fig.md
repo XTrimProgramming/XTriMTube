@@ -70,6 +70,15 @@ eventually stand on their own when the host is gone.
 
 ## How to see it work
 
+> **On this branch, the switch below no longer exists.** Episode 6 deleted the monolith's
+> local channel path along with its `channels` table, so there is nothing left to route
+> *between* — `ChannelRouting` and the admin endpoint went with it. That is not rot in this
+> document; it is the pattern finishing. A strangler fig ends with the host tree gone, and
+> the branch where you can still watch traffic shift is
+> [`ep-05-strangler-fig`](https://github.com/XTrimProgramming/XTriMTube/tree/ep-05-strangler-fig).
+> What survives here is the facade: `/api/channels/**` still answers on port 8080, which was
+> the promise ([ADR-0004](../adr/0004-facade-keeps-the-monolith-address.md)).
+
 Three terminals: Postgres, the monolith, the service.
 
 ```bash

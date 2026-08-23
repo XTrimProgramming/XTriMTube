@@ -2,6 +2,7 @@ package com.xtrimtube.identity;
 
 import java.lang.management.ManagementFactory;
 import java.sql.SQLException;
+import com.xtrimtube.identity.channel.ChannelController;
 import java.util.List;
 import javax.sql.DataSource;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,24 +32,33 @@ public class SystemController {
         return new ProcessInfo(
                 "identity-service",
                 ProcessHandle.current().pid(),
+                // Same field name the monolith uses, so the two responses can be read
+                // side by side on camera: each process names what it is the source of
+                // truth for, and the two lists do not overlap.
                 List.of("channels"),
                 describeDatabase(),
-                runtime.getUptime() / 1000);
+                runtime.getUptime() / 1000,
+                ChannelController.lookups());
     }
 
     private String describeDatabase() {
         try (var connection = dataSource.getConnection()) {
             var meta = connection.getMetaData();
-            // Episode 5 shares the monolith's database on purpose; episode 6 ends that.
-            var shared = meta.getURL().startsWith("jdbc:postgresql") ? " (shared with the monolith — until episode 6)" : "";
-            return "%s %s — %s%s"
-                    .formatted(meta.getDatabaseProductName(), meta.getDatabaseProductVersion(),
-                            meta.getURL(), shared);
+            // Episode 5's version of this line said "shared with the monolith", because it
+            // was. Episode 6 gave this service a database of its own, so it says so.
+            return "%s %s — %s (owned by identity-service)"
+                    .formatted(meta.getDatabaseProductName(), meta.getDatabaseProductVersion(), meta.getURL());
         } catch (SQLException e) {
             return "unavailable: " + e.getMessage();
         }
     }
 
     public record ProcessInfo(
-            String application, long pid, List<String> contexts, String database, long uptimeSeconds) {}
+            String application,
+            long pid,
+            List<String> owns,
+            String database,
+            long uptimeSeconds,
+            /** How many channel lookups this service has served — makes N+1 countable. */
+            long channelLookups) {}
 }

@@ -3,15 +3,15 @@ package com.xtrimtube.monolith.channel;
 /**
  * What a caller gets for one channel.
  *
- * <p>Lifted out of {@code ChannelController} in episode 5 because two things now produce
- * it: the local repository, and {@link RemoteChannelClient} talking to identity-service.
- * Both must produce it <b>identically</b> — the strangler fig's whole promise is that a
- * caller cannot tell which side of the migration answered.
+ * <p>Episode 5 built this from a {@code Channel} entity OR from a remote call. Episode 6
+ * deleted the entity along with the monolith's channels table, so there is only one
+ * source left: this is now purely a <b>deserialisation target</b> for what
+ * identity-service returns.
+ *
+ * <p>It stays defined here rather than shared from the other service as a library type.
+ * A shared type across a service boundary means neither side can change its model without
+ * the other's release — which is the distributed monolith this whole arc has been avoiding.
+ * Two copies of four fields is the cheaper mistake, and the duplication is the price of
+ * independent deployment.
  */
-public record ChannelResponse(Long id, String handle, String displayName, long subscriberCount) {
-
-    static ChannelResponse of(Channel channel) {
-        return new ChannelResponse(
-                channel.getId(), channel.getHandle(), channel.getDisplayName(), channel.getSubscriberCount());
-    }
-}
+public record ChannelResponse(Long id, String handle, String displayName, long subscriberCount) {}

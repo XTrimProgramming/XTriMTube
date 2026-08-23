@@ -1,15 +1,19 @@
 package com.xtrimtube.monolith.video;
 
+import com.xtrimtube.monolith.channel.ChannelResponse;
 import java.time.Instant;
 
 /**
- * What a client gets for one video — video fields <i>and</i> channel fields, assembled
- * from two tables in a single transaction.
+ * What a client gets for one video — <b>unchanged since episode 2</b>, and that is the
+ * point. Video fields and channel fields, in one flat object.
  *
- * <p>Keep an eye on {@code channelHandle} and {@code channelDisplayName}. Every episode
- * from 5 onward has to keep this response shape working while the data behind those two
- * fields moves to another service, another database, and eventually another process
- * that can be down.
+ * <p>What changed is where the halves come from. Until episode 5 this was one row from one
+ * SQL join. Now the video half comes from this service's database and the channel half
+ * comes from a network call to identity-service, assembled here in application code.
+ *
+ * <p>That assembly is the pattern called <b>API composition</b>, and it is what you use
+ * once a join is no longer available. It costs a round trip and it can half-fail, which a
+ * join could not.
  */
 public record VideoResponse(
         Long id,
@@ -20,14 +24,20 @@ public record VideoResponse(
         String channelHandle,
         String channelDisplayName) {
 
-    public static VideoResponse of(Video video) {
+    /**
+     * @param channel may be null — the channel could have been deleted, or the lookup
+     *     could have come back without it. A join could not produce this case; a
+     *     composition always can, so the caller has to decide what an unknown channel
+     *     looks like rather than pretending it cannot happen.
+     */
+    public static VideoResponse of(Video video, ChannelResponse channel) {
         return new VideoResponse(
                 video.getId(),
                 video.getTitle(),
                 video.getDurationSeconds(),
                 video.getViews(),
                 video.getPublishedAt(),
-                video.getChannel().getHandle(),
-                video.getChannel().getDisplayName());
+                video.getChannelHandle(),
+                channel == null ? "(unknown channel)" : channel.displayName());
     }
 }

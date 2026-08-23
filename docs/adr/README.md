@@ -36,6 +36,7 @@ Every file here has the same three sections:
 | [0002](0002-identity-extracted-first.md) | Identity is the first context extracted | 3 | accepted |
 | [0003](0003-compose-for-local-only.md) | Compose is the dev environment, not a deployment target | 4 | accepted |
 | [0004](0004-facade-keeps-the-monolith-address.md) | The facade keeps the monolith's address; the database splits later | 5 | accepted |
+| [0005](0005-identity-owns-its-own-database.md) | identity-service owns its own database; the video-to-channel foreign key is deleted | 6 | accepted |
 
 *New ADRs are added by the episode that makes the decision. If you are reading a single
 episode's branch, [`EPISODE.md`](../../EPISODE.md) at the repo root lists what that episode

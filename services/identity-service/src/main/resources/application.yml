@@ -2,20 +2,27 @@ spring:
   application:
     name: identity-service
 
-  # The SAME database the monolith uses. For one episode only: the service boundary moves
-  # first, the data boundary follows in episode 6. Doing both at once would hide which
-  # problems come from the network and which come from two databases.
+  # Episode 6: its OWN database server, on its own port, with its own credentials.
+  # Episode 5 shared the monolith's Postgres — the honest intermediate state of a
+  # strangler migration, and the last thing coupling these two services together.
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:xtrimtube}
-    username: ${DB_USER:xtrimtube}
-    password: ${DB_PASSWORD:xtrimtube}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:identity}
+    username: ${DB_USER:identity}
+    password: ${DB_PASSWORD:identity}
     driver-class-name: org.postgresql.Driver
+
+  # Pretty-printed responses, matching the monolith. Both whoami outputs sit side by side
+  # on screen in this episode, and one of them wrapping into a single line would be the
+  # only difference a viewer notices.
+  jackson:
+    serialization:
+      indent-output: true
 
   jpa:
     hibernate:
-      # `validate`, not `update`: the monolith owns this schema for now, and two services
-      # both trying to migrate one database is exactly the trap episode 6 is about.
-      ddl-auto: validate
+      # `update`, not `validate`: this service now OWNS the channels schema. In episode 5
+      # the monolith owned it and this was deliberately read-only.
+      ddl-auto: update
     open-in-view: false
     properties:
       hibernate:

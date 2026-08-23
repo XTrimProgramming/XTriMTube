@@ -9,8 +9,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Proof of the episode's claim, served by the thing making it: every context of this
- * platform is answering from a single operating-system process.
+ * Proof of the episode's claim, served by the thing making it.
+ *
+ * <p>Episode 2 used this to show that every context answered from ONE process. Episode 6
+ * uses it to show the opposite, and the field names had to change to stay honest: this
+ * service {@code owns} videos and merely {@code proxies} channels. Reporting both under one
+ * "contexts" list would have made the endpoint that exists to prove the split the last
+ * place still denying it.
  *
  * <p><b>The database line is read from the live connection, never hardcoded.</b> It used
  * to be the literal string "H2, in-process" — true in episode 2, and a lie the moment
@@ -34,7 +39,10 @@ public class SystemController {
         return new ProcessInfo(
                 "xtrimtube-monolith",
                 ProcessHandle.current().pid(),
-                List.of("channels", "videos"),
+                // What this process is the source of truth for — one thing, since episode 6.
+                List.of("videos"),
+                // Still served at this address (ADR-0004), but the data is somewhere else.
+                List.of("channels -> identity-service"),
                 describeDatabase(),
                 runtime.getUptime() / 1000);
     }
@@ -60,5 +68,10 @@ public class SystemController {
     }
 
     public record ProcessInfo(
-            String application, long pid, List<String> contexts, String database, long uptimeSeconds) {}
+            String application,
+            long pid,
+            List<String> owns,
+            List<String> proxies,
+            String database,
+            long uptimeSeconds) {}
 }

@@ -59,7 +59,7 @@ The two documentation folders each explain themselves too:
 | 3 | Bounded Contexts: How to Split a System | [Bounded contexts](docs/patterns/bounded-contexts.md) | `ep-03-bounded-contexts` | [Watch](https://youtu.be/TogMbi1FVEA) |
 | 4 | Monorepo + Docker Compose Like a Pro | [Dev environment as code](docs/patterns/dev-environment-as-code.md) | `ep-04-compose` | [Watch](https://youtu.be/vPvyeR_mWOg) |
 | 5 | Strangler Fig Pattern | [Strangler fig](docs/patterns/strangler-fig.md) | `ep-05-strangler-fig` | [Watch](https://youtu.be/A5l_P0rNwLs) |
-| 6 | Database per Service | Database per service | *next* | |
+| 6 | Database per Service: The Join Finally Breaks | [Database per service](docs/patterns/database-per-service.md) | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
 
 *(The table grows one row per published episode.)*
 
@@ -81,6 +81,12 @@ From episode 5 there is a second service — the first one strangled out of the 
 ```bash
 cd services/identity-service && mvn spring-boot:run     # port 8081
 ```
+
+**From episode 6 that service is no longer optional.** It owns the channels table in a
+database of its own, so `compose --profile core` starts *two* Postgres containers (5432 and
+5433) and `GET /api/videos` composes its response from both. Start identity-service first;
+without it the monolith answers 503, which is the honest consequence of the split rather
+than a bug — see [database per service](docs/patterns/database-per-service.md).
 
 See [monolith/README.md](monolith/README.md) for the endpoints.
 
