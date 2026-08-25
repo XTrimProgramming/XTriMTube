@@ -55,7 +55,7 @@ curl localhost:8080/api/videos    # video metadata joined to channel metadata
 curl localhost:8080/api/channels
 ```
 
-`mvn test` runs 8 tests against a real (in-memory) database in about ten seconds — another
+`mvn test` runs the whole suite against a real (in-memory) database in seconds — another
 thing that gets harder the moment the system is distributed.
 
 ## When NOT to use it

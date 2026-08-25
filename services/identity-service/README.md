@@ -1,12 +1,18 @@
 # identity-service
 
 The first service carved out of the monolith. It owns **channels** — the handle, the
-display name, the subscriber count — and from episode 6 it owns the database they live in.
+display name, the subscriber count — the database they live in, and from episode 7 the
+**users** who own them and the **tokens** that prove it.
+
+It is the only thing in the platform that can mint a token. Everything else can merely
+check one, which is the point of [ADR-0006](../../docs/adr/0006-rs256-tokens-verified-locally.md).
 
 - Extracted in episode 5 ([strangler fig](../../docs/patterns/strangler-fig.md),
   [ADR-0004](../../docs/adr/0004-facade-keeps-the-monolith-address.md))
 - Given its own database in episode 6 ([database per service](../../docs/patterns/database-per-service.md),
   [ADR-0005](../../docs/adr/0005-identity-owns-its-own-database.md))
+- Made the platform's token issuer in episode 7 ([stateless auth](../../docs/patterns/stateless-auth.md),
+  [ADR-0006](../../docs/adr/0006-rs256-tokens-verified-locally.md))
 
 ## Run it
 
@@ -16,6 +22,22 @@ It needs its own Postgres — that is the point of it, not a configuration accid
 cd ../../infra && docker compose --profile core up -d --wait   # identity-postgres on 5433
 cd ../services/identity-service && mvn spring-boot:run         # 8081
 ```
+
+**Log in and get a token** (three creators are seeded, one per demo channel):
+
+```bash
+curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json"   -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
+```
+
+**The public key anyone can verify with** — and the only key that ever leaves this process:
+
+```bash
+curl localhost:8081/.well-known/jwks.json
+```
+
+Registering is open, with one rule: a channel that already has an owner cannot be claimed
+again. Without that check this service would happily sign a token asserting you own
+somebody else's channel, and every other service would believe it.
 
 ```bash
 curl localhost:8081/api/whoami                       # owns: channels. its own database.
@@ -53,8 +75,11 @@ The reset endpoint is a demo affordance and is not something a real service woul
 mvn test
 ```
 
-Six tests, against in-memory H2 rather than the real Postgres, so they need no containers
-and no ports. That is a deliberate parity gap and it is named honestly in
+Sixteen tests, against in-memory H2 rather than the real Postgres, so they need no
+containers and no ports. The one worth reading is
+`theTokenVerifiesAgainstThePublishedPublicKey`: it fetches the JWKS document exactly as a
+stranger would and verifies a real token with it, which is the actual contract with every
+other service rather than this service checking itself. That is a deliberate parity gap and it is named honestly in
 [dev-environment-as-code](../../docs/patterns/dev-environment-as-code.md); Testcontainers
 closes it in a later episode.
 

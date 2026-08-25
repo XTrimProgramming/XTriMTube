@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureMockRestServiceServer;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
@@ -30,6 +31,7 @@ import org.springframework.web.client.ResourceAccessException;
 @AutoConfigureMockMvc
 @AutoConfigureMockRestServiceServer
 @Transactional
+@Import(TestTokens.class)
 class VideoControllerTest {
 
     private static final String THREE_CHANNELS =
@@ -127,39 +129,54 @@ class VideoControllerTest {
                 .andExpect(jsonPath("$.channelDisplayName").value("(unknown channel)"));
     }
 
+    /**
+     * Episode 7: publishing makes <b>no network call at all</b>. Everything it needs — who
+     * is asking, which channel, what that channel is called — arrived in the token. The
+     * mock server is deliberately given no expectations, so any request would fail the
+     * test rather than being quietly satisfied.
+     */
     @Test
-    void publishesAVideoAfterAskingWhetherTheChannelExists() throws Exception {
-        identityService
-                .expect(ExpectedCount.once(), requestTo(Matchers.containsString("/api/channels/%40")))
-                .andRespond(withSuccess(
-                        """
-                        {"id":1,"handle":"@xtrimprogramming","displayName":"XTrim Programming","subscriberCount":550}
-                        """,
-                        MediaType.APPLICATION_JSON));
-
-        var body =
-                """
-                {"title":"Database per service","channelHandle":"@xtrimprogramming","durationSeconds":960}
+    void publishesWithoutAskingIdentityServiceAnything() throws Exception {
+        var body = """
+                {"title":"Database per service","durationSeconds":960}
                 """;
 
-        mvc.perform(post("/api/videos").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/videos")
+                        .header("Authorization", "Bearer " + TestTokens.validTokenFor("@xtrimprogramming"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
+                // The handle was never in the request — it came out of the signed claim.
+                .andExpect(jsonPath("$.channelHandle").value("@xtrimprogramming"))
                 .andExpect(jsonPath("$.channelDisplayName").value("XTrim Programming"));
+
+        identityService.verify(); // no requests were expected, and none were made
     }
 
+    /**
+     * A behaviour that CHANGED in episode 7, and the honest cost of not making that call.
+     *
+     * <p>Episode 6 refused to publish to a channel identity-service did not know about,
+     * because it asked first. Now the token is the authority, so a handle whose channel has
+     * since been deleted still writes — an orphan bounded by the token's lifetime. That is
+     * the same class of gap episode 6 named around its check-then-write, narrowed to the
+     * TTL, and it is what buys the write path its independence.
+     */
     @Test
-    void refusesToPublishToAChannelThatDoesNotExist() throws Exception {
-        identityService
-                .expect(ExpectedCount.once(), requestTo(Matchers.containsString("/api/channels/%40")))
-                .andRespond(withStatus(HttpStatus.NOT_FOUND));
-
+    void publishesToAChannelThatNoLongerExistsBecauseTheTokenSaidSo() throws Exception {
         var body = """
-                {"title":"Orphan","channelHandle":"@nobody","durationSeconds":60}
+                {"title":"Orphan","durationSeconds":60}
                 """;
 
-        mvc.perform(post("/api/videos").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/videos")
+                        .header("Authorization", "Bearer " + TestTokens.validTokenFor("@nobody"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.channelHandle").value("@nobody"));
+
+        identityService.verify();
     }
 
     /**

@@ -30,6 +30,16 @@ spring:
     serialization:
       indent-output: true
 
+  # Episode 7. Three lines, no code: this is how the monolith learns to verify tokens it
+  # did not issue. Spring fetches the key set once, caches it, and refetches only when a
+  # token names a key id it has not seen — which is what makes both offline verification
+  # and key rotation work without anyone coordinating a restart.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+
 server:
   port: 8080
 

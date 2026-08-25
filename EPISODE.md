@@ -13,6 +13,7 @@ added, in what reading order, and how to run it.
 | 4 | Docker Compose | `ep-04-compose` | [Watch](https://youtu.be/vPvyeR_mWOg) |
 | 5 | The Strangler Fig | `ep-05-strangler-fig` | [Watch](https://youtu.be/A5l_P0rNwLs) |
 | 6 | Database per Service | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
+| 7 | Stateless Auth with JWT | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
 
 ```bash
 git checkout ep-02-monolith-first    # then open EPISODE.md
@@ -22,9 +23,9 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 | Area | What it is | From |
 | --- | --- | --- |
-| [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process, 10 tests | Episode 2 |
-| [`services/identity-service/`](services/identity-service) | Channels — its own process, its own database, port 8081 | Episodes 5-6 |
-| [`infra/`](infra) | The development environment — **two** Postgres servers now, Redis, profiles, healthchecks | Episodes 4, 6 |
+| [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process, 17 tests | Episode 2 |
+| [`services/identity-service/`](services/identity-service) | Channels, users, and the platform's token issuer — its own process, its own database, port 8081 | Episodes 5-7 |
+| [`infra/`](infra) | The development environment — **two** Postgres servers, Redis, profiles, healthchecks | Episodes 4, 6 |
 | [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
 | [`docs/context-map.md`](docs/context-map.md) | The bounded contexts, and the order they leave the monolith in | Episode 3 |
 | [`docs/patterns/`](docs/patterns/README.md) | One file per pattern the series teaches, each with an interview soundbite | Every episode |
@@ -42,10 +43,24 @@ cd ../services/identity-service && mvn spring-boot:run   # 8081
 cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
 ```
 
+Reading is public:
+
 ```bash
 curl localhost:8080/api/whoami     # owns: videos. proxies: channels.
 curl localhost:8081/api/whoami     # owns: channels. its own database.
 curl localhost:8080/api/videos/1   # one response, assembled from two databases
+```
+
+**Writing needs a token since episode 7**, and the channel comes from that token rather than
+the request body — so you cannot publish to a channel you do not own:
+
+```bash
+$body = '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
+$t = (Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/login `
+      -ContentType application/json -Body $body).accessToken
+
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/videos -ContentType application/json `
+  -Headers @{Authorization="Bearer $t"} -Body '{"title":"Hello","durationSeconds":720}'
 ```
 
 The monolith alone still starts with `mvn spring-boot:run` against in-process H2, and its
@@ -55,9 +70,10 @@ for a genuinely dependency-free run.
 
 ## What is coming
 
-Episode 7 gives identity-service the other half of its job. It knows who a user *is*; next
-it has to prove that to every other service — with no shared session store to look them up
-in, because episode 6 just finished establishing that services do not share databases.
+Episode 8 goes after the one thing episode 7 cannot do: take a token back. A signed token is
+valid until it expires, so banning a user or discovering a stolen credential changes nothing
+for fifteen minutes. Refresh tokens and a revocation list buy that back where it is cheap —
+on the rare refresh, rather than on every request.
 
 ---
 

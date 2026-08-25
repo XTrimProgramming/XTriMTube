@@ -15,7 +15,7 @@
   <artifactId>identity-service</artifactId>
   <version>0.1.0</version>
   <name>XTriMTube Identity Service</name>
-  <description>Episode 5 — the first context strangled out of the monolith.</description>
+  <description>Channels and users. Strangled out of the monolith in episode 5, given its own database in episode 6, and the issuer of the platform's tokens from episode 7.</description>
 
   <properties>
     <java.version>17</java.version>
@@ -31,8 +31,29 @@
       <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
 
-    <!-- The real database. This service shares the monolith's Postgres for exactly one
-         episode; episode 6 gives it its own. -->
+    <!-- Episode 7. Signing only: this service MINTS tokens, it does not verify anyone
+         else's, so it needs neither the resource-server starter nor a filter chain.
+         spring-security-crypto is the standalone bcrypt jar — pulling all of Spring
+         Security in here would secure these endpoints as a side effect, which is a
+         surprise nobody asked for. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <!-- Version pinned by hand: Spring Boot does not manage this artifact directly.
+         The alternative, spring-security-oauth2-jose, would pull Spring Security's
+         auto-configuration in and lock down every endpoint here as a side effect. -->
+    <dependency>
+      <groupId>com.nimbusds</groupId>
+      <artifactId>nimbus-jose-jwt</artifactId>
+      <version>9.37.3</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
+    </dependency>
+
+    <!-- Its own Postgres since episode 6 (identity-postgres, 5433). -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
