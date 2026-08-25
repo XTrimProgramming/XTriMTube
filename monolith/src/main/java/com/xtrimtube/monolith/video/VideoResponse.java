@@ -25,11 +25,20 @@ public record VideoResponse(
         String channelDisplayName) {
 
     /**
-     * @param channel may be null — the channel could have been deleted, or the lookup
-     *     could have come back without it. A join could not produce this case; a
-     *     composition always can, so the caller has to decide what an unknown channel
-     *     looks like rather than pretending it cannot happen.
+     * @param channel may be null, and its display name may be null even when it is not.
+     *     The channel could have been deleted, the lookup could have come back without it
+     *     (episode 6), or — since episode 7 — the token that authorised a write could
+     *     carry a handle with no name attached. A join could produce none of these cases;
+     *     a composition produces all of them, so one fallback covers the lot rather than
+     *     letting a null reach the client from whichever path happened to run.
      */
+    private static String displayNameOf(ChannelResponse channel) {
+        if (channel == null || channel.displayName() == null || channel.displayName().isBlank()) {
+            return "(unknown channel)";
+        }
+        return channel.displayName();
+    }
+
     public static VideoResponse of(Video video, ChannelResponse channel) {
         return new VideoResponse(
                 video.getId(),
@@ -38,6 +47,6 @@ public record VideoResponse(
                 video.getViews(),
                 video.getPublishedAt(),
                 video.getChannelHandle(),
-                channel == null ? "(unknown channel)" : channel.displayName());
+                displayNameOf(channel));
     }
 }

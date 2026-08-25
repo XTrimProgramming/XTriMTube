@@ -35,6 +35,14 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!-- Episode 7. This service VERIFIES tokens and cannot issue them: the starter brings
+         a JWT decoder and nothing that can sign. Verification is local — the only network
+         call is one fetch of identity-service's public key set, cached thereafter. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+
     <!-- Episode 2's database: the whole thing, inside this process. Still the DEFAULT
          profile, so every earlier episode's branch runs with no Docker at all, and
          `mvn test` stays a ten-second gate. -->
@@ -55,6 +63,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

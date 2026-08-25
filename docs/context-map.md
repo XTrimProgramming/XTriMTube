@@ -45,7 +45,15 @@ made that true: the two contexts are now in two databases, the join is an HTTP r
 the arrow can time out, return stale data, or fail outright.
 
 The arrows are where all the difficulty of this series lives, and this is the episode that
-proves it. Each remaining one costs the same three things when it is drawn for real —
+proves it.
+
+> **Episode 7 draws an arrow that is not a dependency.** Identity now flows between these
+> contexts as a signed token the caller carries, so the monolith learns who is calling
+> without asking identity-service anything — it fetches the public key once and verifies
+> locally forever after. An arrow whose data travels *with the request* costs no latency and
+> no availability, which is exactly why the write path survives an outage the read path does
+> not. See [stateless auth](patterns/stateless-auth.md) and
+> [ADR-0006](adr/0006-rs256-tokens-verified-locally.md). Each remaining one costs the same three things when it is drawn for real —
 latency, availability and consistency — which is why the extraction order below matters more
 than it looks. See [database per service](patterns/database-per-service.md) and
 [ADR-0005](adr/0005-identity-owns-its-own-database.md).

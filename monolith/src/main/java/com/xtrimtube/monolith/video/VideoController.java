@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -93,19 +95,47 @@ public class VideoController {
      * that gap, we store a video pointing at nothing. The window is small and this
      * episode does not close it, because closing it properly is what sagas are for
      * (episodes 20 and 38). Naming the gap is more useful than hiding it.
+     *
+     * <p><b>Episode 7 moved the channel out of the request body and into the token.</b>
+     * Until now the caller named the channel they were publishing to, which meant anyone
+     * could publish to anyone — the endpoint knew what to do but had no idea who was
+     * asking. The handle now comes from a signed claim, so the answer to "may I publish
+     * here?" is settled by the token rather than by the body.
+     *
+     * <p>That is the line between the two words people use interchangeably.
+     * <b>Authentication</b> is the signature check that says this really is
+     * {@code creator@xtrimtube.dev}. <b>Authorization</b> is the decision, made right
+     * here, that they may write to their own channel and no other. Verifying a token
+     * proves who someone is; it never, on its own, decides what they may touch.
      */
     @PostMapping
     @Transactional
-    public ResponseEntity<VideoResponse> publish(@Valid @RequestBody PublishRequest request) {
-        var channel = channels.byHandleOrNull(request.channelHandle());
-        if (channel == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No channel " + request.channelHandle());
+    public ResponseEntity<VideoResponse> publish(
+            @Valid @RequestBody PublishRequest request, @AuthenticationPrincipal Jwt token) {
+
+        // Not request.channelHandle() — that field no longer exists. A claim cannot be
+        // edited by the caller without breaking a signature they cannot reproduce.
+        var handle = token.getClaimAsString("channel");
+        if (handle == null || handle.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "This token carries no channel claim, so it cannot publish");
         }
+
+        // NO call to identity-service. Episode 6's version of this method asked whether
+        // the channel existed before writing; that question is already answered by the
+        // token, which was signed by the service that OWNS channels. Asking again would
+        // be paying a round trip to re-derive something we were handed proof of.
+        //
+        // The effect is measurable and it is this episode's best demonstration: publishing
+        // keeps working while identity-service is down, where episode 6 returned 503.
+        // Reads still compose live data and still fail, because a page of videos needs
+        // channels the caller's token says nothing about.
+        var channel = new ChannelResponse(null, handle, token.getClaimAsString("channelName"), 0);
+
         var saved = videos.save(
-                new Video(request.title(), request.channelHandle(), request.durationSeconds(), 0, Instant.now()));
+                new Video(request.title(), handle, request.durationSeconds(), 0, Instant.now()));
         return ResponseEntity.status(HttpStatus.CREATED).body(VideoResponse.of(saved, channel));
     }
 
-    public record PublishRequest(
-            @NotBlank String title, @NotBlank String channelHandle, @Min(1) int durationSeconds) {}
+    public record PublishRequest(@NotBlank String title, @Min(1) int durationSeconds) {}
 }
