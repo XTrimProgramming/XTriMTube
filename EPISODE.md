@@ -33,6 +33,9 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 ## Run it
 
+Commands are written for bash — Linux, macOS, or Git Bash / WSL on Windows. The five that
+differ on PowerShell are listed in [running on any OS](docs/running-on-any-os.md).
+
 **Since episode 6 this needs Docker.** The two services own separate databases, and half of
 every video response comes from the other service — so no single process can answer
 `/api/videos` on its own any more. Three terminals:
@@ -55,6 +58,14 @@ curl localhost:8080/api/videos/1   # one response, assembled from two databases
 the request body — so you cannot publish to a channel you do not own:
 
 ```bash
+TOKEN=$(curl -s -X POST http://localhost:8081/api/auth/login   -H "Content-Type: application/json"   -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'   | grep -o '"accessToken" : "[^"]*"' | cut -d'"' -f4)
+
+curl -X POST http://localhost:8080/api/videos   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"title":"Hello","durationSeconds":720}'
+```
+
+<details><summary>PowerShell — <code>curl.exe</code> cannot carry a JSON body here</summary>
+
+```powershell
 $body = '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
 $t = (Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/login `
       -ContentType application/json -Body $body).accessToken
@@ -62,6 +73,7 @@ $t = (Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/login `
 Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/videos -ContentType application/json `
   -Headers @{Authorization="Bearer $t"} -Body '{"title":"Hello","durationSeconds":720}'
 ```
+</details>
 
 The monolith alone still starts with `mvn spring-boot:run` against in-process H2, and its
 tests need nothing at all — but anything needing a channel name will answer 503, because

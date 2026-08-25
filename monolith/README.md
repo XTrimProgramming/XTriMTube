@@ -33,7 +33,7 @@ field. Verification is local: the monolith checks the signature against a cached
 and never calls identity-service to do it.
 
 ```bash
-TOKEN=$(curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json"   -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}' | jq -r .accessToken)
+TOKEN=$(curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json"   -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'   | grep -o '"accessToken" : "[^"]*"' | cut -d'"' -f4)
 
 curl -X POST localhost:8080/api/videos -H "Authorization: Bearer $TOKEN"   -H "Content-Type: application/json" -d '{"title":"Stateless auth","durationSeconds":720}'
 ```

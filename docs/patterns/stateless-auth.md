@@ -103,6 +103,9 @@ id is twenty. That is bandwidth on every call in the system, forever.
 
 ## How to see it work
 
+Written for bash; the PowerShell equivalents are in
+[running on any OS](../running-on-any-os.md).
+
 ```bash
 cd infra && docker compose --profile core up -d --wait
 cd ../services/identity-service && mvn spring-boot:run                 # 8081
@@ -119,10 +122,16 @@ curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json
 **Read the payload.** It is base64, not ciphertext — the middle section of the token:
 
 ```bash
-# PowerShell
-$p = $token.Split('.')[1]; $p += '=' * ((4 - $p.Length % 4) % 4)
+echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d
+```
+
+<details><summary>PowerShell</summary>
+
+```powershell
+$p = $t.Split('.')[1]; $p += '=' * ((4 - $p.Length % 4) % 4)
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p.Replace('-','+').Replace('_','/')))
 ```
+</details>
 
 **Publish, with and without it:**
 
