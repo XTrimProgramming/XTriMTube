@@ -43,6 +43,9 @@ Tests: 17 in the monolith, 16 in identity-service.
 
 ## Run it
 
+Commands are written for bash (Linux, macOS, Git Bash or WSL on Windows). The few that
+differ on PowerShell are listed in [running on any OS](docs/running-on-any-os.md).
+
 Three terminals.
 
 ```bash
@@ -61,10 +64,17 @@ curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json
 **Read the token.** The middle section is base64, not ciphertext — signing prevents
 modification, not reading:
 
+```bash
+echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d
+```
+
+<details><summary>PowerShell</summary>
+
 ```powershell
-$p = $token.Split('.')[1]; $p += '=' * ((4 - $p.Length % 4) % 4)
+$p = $t.Split('.')[1]; $p += '=' * ((4 - $p.Length % 4) % 4)
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p.Replace('-','+').Replace('_','/')))
 ```
+</details>
 
 **Publish with it, and without it:**
 

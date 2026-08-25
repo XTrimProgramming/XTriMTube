@@ -49,6 +49,9 @@ The two documentation folders each explain themselves too:
   each with a two-sentence **Interview soundbite** you can use verbatim
 - [`docs/adr/`](docs/adr/README.md) — Architecture Decision Records: why this system is
   the way it is, one decision per file
+- [`docs/running-on-any-os.md`](docs/running-on-any-os.md) — **on Windows, or seeing a
+  PowerShell command in a video?** Every command that differs between bash and PowerShell,
+  in one page. Everything not listed there is identical.
 
 ## Episodes
 
