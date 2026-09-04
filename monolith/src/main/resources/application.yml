@@ -41,7 +41,12 @@ spring:
           jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
 
 server:
-  port: 8080
+  # Episode 9 moved this from 8080 to 8082, and the gateway took 8080.
+  #
+  # That is episode 5's rule applied at the edge: the thing in FRONT keeps the address callers
+  # already use, and the thing behind moves. Every curl in episodes 2 through 8 still says
+  # localhost:8080 and still works — it just reaches a gateway first now.
+  port: 8082
 
 logging:
   level:

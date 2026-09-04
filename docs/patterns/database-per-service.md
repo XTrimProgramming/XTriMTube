@@ -107,7 +107,7 @@ existed. Now nothing does. You choose per case: reject, retry, degrade, or repai
 ```bash
 cd infra && docker compose --profile core up -d --wait                 # two databases now
 cd ../services/identity-service && mvn spring-boot:run                 # 8081
-cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8080
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8082 — 8080 is the gateway from episode 9
 ```
 
 **The channels table is in exactly one database:**

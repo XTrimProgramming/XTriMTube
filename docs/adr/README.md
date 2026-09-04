@@ -39,6 +39,7 @@ Every file here has the same three sections:
 | [0005](0005-identity-owns-its-own-database.md) | identity-service owns its own database; the video-to-channel foreign key is deleted | 6 | accepted |
 | [0006](0006-rs256-tokens-verified-locally.md) | Identity travels in an RS256 token, verified locally by each service | 7 | accepted |
 | [0007](0007-refresh-rotation-with-reuse-detection.md) | Refresh tokens rotate; reuse revokes the whole family | 8 | accepted |
+| [0008](0008-gateway-takes-the-front-door.md) | The gateway takes port 8080, and is never the security boundary | 9 | accepted |
 
 *New ADRs are added by the episode that makes the decision. If you are reading a single
 episode's branch, [`EPISODE.md`](../../EPISODE.md) at the repo root lists what that episode

@@ -4,6 +4,11 @@ Started life in episode 2 as channels and videos in **one process, one database*
 [ADR-0001](../docs/adr/0001-monolith-first.md) and the
 [monolith-first pattern doc](../docs/patterns/monolith-first.md).
 
+**Episode 9 moved this service to port 8082**, and the gateway took 8080 — the address callers
+have used since episode 2. Every `localhost:8080` command in this file still works; it reaches
+the gateway first now. Talking to 8082 directly is what the episode does to prove this service
+does not trust the edge.
+
 **Episode 6 took the channels away.** This service now owns exactly one thing, videos, and
 gets channel details from identity-service over HTTP. `/api/channels/**` still answers here
 because the facade kept the old address ([ADR-0004](../docs/adr/0004-facade-keeps-the-monolith-address.md)),
@@ -19,7 +24,7 @@ from it. Three terminals:
 ```bash
 cd ../infra && docker compose --profile core up -d --wait   # two databases: 5432, 5433
 cd ../services/identity-service && mvn spring-boot:run      # 8081
-cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8082
 ```
 
 `mvn spring-boot:run` on its own still starts this service against in-process H2, and
