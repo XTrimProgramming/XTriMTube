@@ -10,3 +10,13 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+# Episode 8. This file SHADOWS src/main/resources/application.yml entirely — same name, and
+# test-classes come first on the classpath — so anything the tests assert about configuration
+# has to be repeated here. The 60-second access token is a claim the tests make, so it lives
+# in both places rather than being inherited from one.
+xtrimtube:
+  jwt:
+    ttl: PT60S
+  refresh:
+    ttl: P14D

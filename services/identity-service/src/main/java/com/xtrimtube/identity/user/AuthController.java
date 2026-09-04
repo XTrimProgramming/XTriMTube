@@ -1,6 +1,8 @@
 package com.xtrimtube.identity.user;
 
 import com.xtrimtube.identity.channel.ChannelRepository;
+import com.xtrimtube.identity.token.RefreshTokenStore;
+import com.xtrimtube.identity.token.TokenReuseDetectedException;
 import com.xtrimtube.identity.token.TokenSigner;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -35,16 +37,76 @@ public class AuthController {
     private final PasswordEncoder passwords;
     private final TokenSigner tokens;
     private final ChannelRepository channels;
+    private final RefreshTokenStore refreshTokens;
 
     public AuthController(
             UserRepository users,
             PasswordEncoder passwords,
             TokenSigner tokens,
-            ChannelRepository channels) {
+            ChannelRepository channels,
+            RefreshTokenStore refreshTokens) {
         this.users = users;
         this.passwords = passwords;
         this.tokens = tokens;
         this.channels = channels;
+        this.refreshTokens = refreshTokens;
+    }
+
+    /**
+     * Spend a refresh token for a new pair — or trip the alarm.
+     *
+     * <p>Three outcomes, and the third is the episode:
+     *
+     * <ol>
+     *   <li>The token is live: it is consumed, a new pair comes back, and the old one is dead.</li>
+     *   <li>The token was never valid: 401, nothing happens.</li>
+     *   <li><b>The token was already spent.</b> Somebody is replaying a copy — the legitimate
+     *       client already rotated past it — so the entire family is revoked and the real user
+     *       is logged out too. That is a deliberate false positive: an unnecessary sign-in is
+     *       cheaper than an attacker holding a session indefinitely.</li>
+     * </ol>
+     */
+    @PostMapping("/refresh")
+    @Transactional(readOnly = true)
+    public TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
+        var result = refreshTokens.consume(request.refreshToken());
+
+        if (!result.ok()) {
+            // Was this a token we have already spent? If so it is not merely invalid, it is
+            // evidence, and the whole chain descending from that login has to go.
+            var compromised = refreshTokens.revokeFamilyOfSpentToken(request.refreshToken());
+            if (compromised != null) {
+                throw new TokenReuseDetectedException(compromised);
+            }
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown or expired refresh token");
+        }
+
+        var name = channels.findByHandle(result.channelHandle()).map(c -> c.getDisplayName()).orElse(null);
+        var ttl = tokens.defaultTtl();
+        return new TokenResponse(
+                tokens.issue(result.email(), result.channelHandle(), name, ttl),
+                "Bearer",
+                ttl.toSeconds(),
+                result.channelHandle(),
+                result.next().token());
+    }
+
+    /**
+     * Log out for real, which episode 7 could not do.
+     *
+     * <p>Revoking the family kills every refresh token descending from that login. The access
+     * token the caller is holding still works — for up to 60 seconds, until it expires. That
+     * residue is the price of never checking a denylist per request, and it is why the access
+     * token TTL is measured in seconds rather than minutes.
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        var family = refreshTokens.familyOf(request.refreshToken());
+        if (family != null) {
+            refreshTokens.revokeFamily(family);
+        }
+        // 204 either way: telling a caller whether a token existed is free reconnaissance.
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/register")
@@ -95,11 +157,15 @@ public class AuthController {
         var name = channels.findByHandle(user.getChannelHandle())
                 .map(c -> c.getDisplayName())
                 .orElse(null);
+        // Episode 8: a signing in also starts a refresh FAMILY. Everything rotated from here
+        // shares its id, so one revocation can end the whole chain.
+        var refresh = refreshTokens.issueForNewLogin(user.getEmail(), user.getChannelHandle());
         return new TokenResponse(
                 tokens.issue(user.getEmail(), user.getChannelHandle(), name, effective),
                 "Bearer",
                 effective.toSeconds(),
-                user.getChannelHandle());
+                user.getChannelHandle(),
+                refresh.token());
     }
 
     public record RegisterRequest(
@@ -115,6 +181,17 @@ public class AuthController {
      * convenience, and a client that trusts it blindly will still be told 401 by the
      * services when it is wrong.
      */
+    public record RefreshRequest(@NotBlank String refreshToken) {}
+
+    /**
+     * {@code expiresInSeconds} is there so a client knows when to refresh without parsing the
+     * access token. Since episode 8 that is 60 seconds, and the {@code refreshToken} beside it
+     * is what the client spends to get the next one.
+     */
     public record TokenResponse(
-            String accessToken, String tokenType, long expiresInSeconds, String channel) {}
+            String accessToken,
+            String tokenType,
+            long expiresInSeconds,
+            String channel,
+            String refreshToken) {}
 }
