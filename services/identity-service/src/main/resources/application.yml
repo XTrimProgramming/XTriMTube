@@ -28,6 +28,27 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+# Episode 8. The access token drops from 15 minutes to 60 SECONDS, and that number is the
+# whole argument: nothing checks a denylist per request, so revocation is not instant — it is
+# bounded by this value. Shrinking the window is what makes "cannot revoke" survivable.
+# The refresh token lives for two weeks and CAN be revoked instantly, because it costs a
+# lookup on a path taken once an hour rather than a thousand times an hour.
+xtrimtube:
+  jwt:
+    ttl: PT60S
+  refresh:
+    ttl: P14D
+
+spring.data.redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  # Fail FAST. Lettuce's default command timeout is 60 seconds, so a stopped Redis left
+  # /api/auth/refresh hanging for a full minute before returning a generic 500 — measured,
+  # not assumed. A login path that hangs for a minute is worse than one that fails, because
+  # every caller's thread is held while it happens.
+  timeout: 2s
+  connect-timeout: 2s
+
 server:
   port: 8081
 

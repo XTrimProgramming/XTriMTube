@@ -13,13 +13,18 @@ check one, which is the point of [ADR-0006](../../docs/adr/0006-rs256-tokens-ver
   [ADR-0005](../../docs/adr/0005-identity-owns-its-own-database.md))
 - Made the platform's token issuer in episode 7 ([stateless auth](../../docs/patterns/stateless-auth.md),
   [ADR-0006](../../docs/adr/0006-rs256-tokens-verified-locally.md))
+- Given refresh tokens, rotation and real logout in episode 8
+  ([refresh token rotation](../../docs/patterns/refresh-token-rotation.md),
+  [ADR-0007](../../docs/adr/0007-refresh-rotation-with-reuse-detection.md)) — which is also
+  why it now needs Redis as well as its own Postgres
 
 ## Run it
 
-It needs its own Postgres — that is the point of it, not a configuration accident.
+It needs its own Postgres — that is the point of it, not a configuration accident — and
+since episode 8 it needs Redis too, because the refresh tokens live there.
 
 ```bash
-cd ../../infra && docker compose --profile core up -d --wait   # identity-postgres on 5433
+cd ../../infra && docker compose --profile core up -d --wait   # identity-postgres 5433 + redis 6379
 cd ../services/identity-service && mvn spring-boot:run         # 8081
 ```
 
@@ -69,14 +74,24 @@ curl -s localhost:8081/api/whoami | grep channelLookups     # 1 — one per page
 
 The reset endpoint is a demo affordance and is not something a real service would expose.
 
+## Tokens, since episode 8
+
+Logging in returns **two** tokens with deliberately opposite properties — a 60-second JWT
+verified locally by every service, and a long-lived opaque refresh token this service checks
+against Redis. `POST /api/auth/refresh` rotates the pair; `POST /api/auth/logout` revokes the
+whole family; and presenting an already-spent refresh token is treated as theft and revokes
+that family too. The reasoning is in
+[ADR-0007](../../docs/adr/0007-refresh-rotation-with-reuse-detection.md); the commands are in
+[EPISODE.md](../../EPISODE.md) on the `ep-08-refresh-tokens` branch.
+
 ## Tests
 
 ```bash
 mvn test
 ```
 
-Sixteen tests, against in-memory H2 rather than the real Postgres, so they need no
-containers and no ports. The one worth reading is
+Twenty-four tests, against in-memory H2 and an in-memory token store rather than the real
+Postgres and Redis, so they need no containers and no ports. The one worth reading is
 `theTokenVerifiesAgainstThePublishedPublicKey`: it fetches the JWKS document exactly as a
 stranger would and verifies a real token with it, which is the actual contract with every
 other service rather than this service checking itself. That is a deliberate parity gap and it is named honestly in

@@ -64,6 +64,7 @@ The two documentation folders each explain themselves too:
 | 5 | Strangler Fig Pattern | [Strangler fig](docs/patterns/strangler-fig.md) | `ep-05-strangler-fig` | [Watch](https://youtu.be/A5l_P0rNwLs) |
 | 6 | Database per Service: The Join Finally Breaks | [Database per service](docs/patterns/database-per-service.md) | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
 | 7 | Stateless Auth: Login That Survives an Outage | [Stateless authentication](docs/patterns/stateless-auth.md) | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
+| 8 | Refresh Tokens: Catching a Stolen Session | [Refresh token rotation](docs/patterns/refresh-token-rotation.md) | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
 
 *(The table grows one row per published episode.)*
 

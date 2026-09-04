@@ -1,143 +1,144 @@
-# You are on Episode 7 — Stateless Auth with JWT
+# You are on Episode 8 — Refresh Tokens & OAuth2 Done Right
 
-**Branch:** `ep-07-stateless-auth-jwt` · **Video:** https://youtu.be/Gkh33i9lcoQ ·
-**Pattern:** [Stateless authentication](docs/patterns/stateless-auth.md)
+**Branch:** `ep-08-refresh-tokens` · **Video:** https://youtu.be/KecIhUBwmAg ·
+**Pattern:** [Refresh token rotation](docs/patterns/refresh-token-rotation.md)
 
 > Every episode branch has this file at the root, rewritten for that episode. It tells you
 > exactly which files that episode added, in what order to read them, and how to run it.
 
 ## What this episode is about
 
-Someone logs in against identity-service on 8081. How does the monolith on 8080 know who
-they are?
+Episode 7 ended on an admission: a signed token cannot be taken back. Ban a user, change a
+password, discover a token was stolen — nothing happens until it expires, and "log out" only
+deletes the client's copy.
 
-The normal answer is a session — a row somewhere that every service looks up. Episode 6
-made that impossible: services do not share a database, and putting the lookup behind a
-network call would add a dependency to *every request in the system*.
+The obvious fix is to check a revocation list on every request, and it would undo everything
+episodes 6 and 7 built: a network lookup in front of every call, and a store that must never
+go down.
 
-So identity travels **with** the request instead, as a signed token. Every service checks
-the signature itself, using a public key it already has. Nothing is looked up. Nothing is
-shared. There is no session anywhere in this platform.
+So this episode does not ask *how do we revoke?* It asks **where can we afford a lookup?** The
+answer is to split the credential — a 60-second access token verified locally, and a
+long-lived refresh token checked against Redis on the one path taken rarely.
 
-**The proof:** stop identity-service, then publish a video. It works — 201, with the
-channel name filled in. Ask for the video list in the same breath and it returns 503. Same
-outage, same second; the write had everything it needed in the token, and the read did not.
+**The proof:** copy a refresh token the way a thief would, let the real client rotate past it,
+then replay your copy. It is refused *and* the legitimate user's current token dies with it.
+The whole family from that login is gone.
 
 ## Read these — new in this episode, in this order
 
 | # | File | Why |
 | --- | --- | --- |
-| 1 | [docs/patterns/stateless-auth.md](docs/patterns/stateless-auth.md) | The pattern: why sessions stop working at two services, the seven mechanics, and the four things this costs |
-| 2 | [User.java](services/identity-service/src/main/java/com/xtrimtube/identity/user/User.java) | A users table with **no session column** — and bcrypt, which is slow on purpose |
-| 3 | [TokenSigner.java](services/identity-service/src/main/java/com/xtrimtube/identity/token/TokenSigner.java) | **The heart of it.** RS256, the claim set, and why only this service can mint |
-| 4 | [JwksController.java](services/identity-service/src/main/java/com/xtrimtube/identity/token/JwksController.java) | `/.well-known/jwks.json` — the public half, published deliberately |
-| 5 | [AuthController.java](services/identity-service/src/main/java/com/xtrimtube/identity/user/AuthController.java) | Login, and the check that stops anyone being handed a token for your channel |
-| 6 | [application.yml](monolith/src/main/resources/application.yml) | The whole integration on the other side: one `jwk-set-uri` |
-| 7 | [SecurityConfig.java](monolith/src/main/java/com/xtrimtube/monolith/SecurityConfig.java) | Stateless sessions, public reads, and a fallback that is closed rather than open |
-| 8 | [JwtDecoderConfig.java](monolith/src/main/java/com/xtrimtube/monolith/JwtDecoderConfig.java) | The two defaults worth overriding: issuer validation, and 60 seconds of clock skew |
-| 9 | [VideoController.java](monolith/src/main/java/com/xtrimtube/monolith/video/VideoController.java) | The channel comes from a claim — and publishing calls identity-service **not at all** |
-| 10 | [PublishingRequiresATokenTest.java](monolith/src/test/java/com/xtrimtube/monolith/PublishingRequiresATokenTest.java) | Forged, tampered, expired and claim-less tokens, every one rejected without a network call |
-| 11 | [docs/adr/0006-rs256-tokens-verified-locally.md](docs/adr/0006-rs256-tokens-verified-locally.md) | Why RS256 over a shared secret, and exactly what stateless costs |
+| 1 | [docs/patterns/refresh-token-rotation.md](docs/patterns/refresh-token-rotation.md) | The pattern: two tokens with opposite properties, and the seven mechanics that make it a defence rather than ceremony |
+| 2 | [RefreshTokenStore.java](services/identity-service/src/main/java/com/xtrimtube/identity/token/RefreshTokenStore.java) | **The whole pattern in one class** — issue, rotate, detect reuse, revoke a family |
+| 3 | [AuthController.java](services/identity-service/src/main/java/com/xtrimtube/identity/user/AuthController.java) | `/refresh`, and a `/logout` that finally does something |
+| 4 | [TokenErrorAdvice.java](services/identity-service/src/main/java/com/xtrimtube/identity/token/TokenErrorAdvice.java) | Why reuse gets an explanation and an unknown token gets a bare 401 |
+| 5 | [application.yml](services/identity-service/src/main/resources/application.yml) | 60-second access tokens, 14-day refresh tokens, and 2-second Redis timeouts |
+| 6 | [infra/docker-compose.yml](infra/docker-compose.yml) | Redis moves from the `cache` profile into `core` — login depends on it now |
+| 7 | [TokenKeyValueStore.java](services/identity-service/src/main/java/com/xtrimtube/identity/token/TokenKeyValueStore.java) | The four operations this needs from a store, and why the seam exists |
+| 8 | [RefreshTokenRotationTest.java](services/identity-service/src/test/java/com/xtrimtube/identity/RefreshTokenRotationTest.java) | The stolen-token scenario — including the assertion that the *real* user is logged out |
+| 9 | [docs/adr/0007-refresh-rotation-with-reuse-detection.md](docs/adr/0007-refresh-rotation-with-reuse-detection.md) | Why the family dies rather than just the token, and what that costs |
 
-Tests: 17 in the monolith, 16 in identity-service.
+Tests: 24 in identity-service, 17 in the monolith.
 
 ## Run it
 
-Commands are written for bash (Linux, macOS, Git Bash or WSL on Windows). The few that
+Commands are written for bash — Linux, macOS, or Git Bash / WSL on Windows. The few that
 differ on PowerShell are listed in [running on any OS](docs/running-on-any-os.md).
 
-Three terminals.
-
 ```bash
-cd infra && docker compose --profile core up -d --wait
-cd ../services/identity-service && mvn spring-boot:run                 # 8081
-cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8080
+cd infra && docker compose --profile core up -d --wait   # THREE containers now: 2x Postgres, Redis
+cd ../services/identity-service && mvn spring-boot:run   # 8081
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
 ```
 
-Log in as a seeded creator:
+Logging in now returns **two** tokens:
 
 ```bash
-curl -s -X POST localhost:8081/api/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
+LOGIN=$(curl -s -X POST http://localhost:8081/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}')
+
+ACCESS=$(echo "$LOGIN"  | grep -o '"accessToken" : "[^"]*"'  | cut -d'"' -f4)
+REFRESH=$(echo "$LOGIN" | grep -o '"refreshToken" : "[^"]*"' | cut -d'"' -f4)
 ```
 
-**Read the token.** The middle section is base64, not ciphertext — signing prevents
-modification, not reading:
+The access token has two dots and decodes. The refresh token has none — it is opaque, and it
+means nothing to anyone except the store.
+
+**Redis holds a hash, not the token:**
 
 ```bash
-echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d
+docker exec xtrimtube-redis-1 redis-cli --scan --pattern 'refresh:*' | head -1
+docker exec xtrimtube-redis-1 redis-cli --scan --pattern "*$REFRESH*" | wc -l   # 0
 ```
 
-<details><summary>PowerShell</summary>
-
-```powershell
-$p = $t.Split('.')[1]; $p += '=' * ((4 - $p.Length % 4) % 4)
-[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p.Replace('-','+').Replace('_','/')))
-```
-</details>
-
-**Publish with it, and without it:**
+**Rotate, and watch single-use bite:**
 
 ```bash
-curl -X POST localhost:8080/api/videos -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" -d '{"title":"Stateless auth","durationSeconds":720}'   # 201
+NEXT=$(curl -s -X POST http://localhost:8081/api/auth/refresh \
+  -H "Content-Type: application/json" -d "{\"refreshToken\":\"$REFRESH\"}" \
+  | grep -o '"refreshToken" : "[^"]*"' | cut -d'"' -f4)
 
-curl -i -X POST localhost:8080/api/videos \
-  -H "Content-Type: application/json" -d '{"title":"Nope","durationSeconds":60}'              # 401
+curl -i -X POST http://localhost:8081/api/auth/refresh \
+  -H "Content-Type: application/json" -d "{\"refreshToken\":\"$REFRESH\"}"    # 401
 ```
 
-The body never names a channel. That comes from the token, so editing a field cannot make
-you publish to somebody else's channel.
-
-**Then the part worth watching — stop identity-service and try both paths:**
+**Then the part worth watching.** `$REFRESH` is now exactly what a thief would hold — a copy
+the real client has already rotated past:
 
 ```bash
-curl -X POST localhost:8080/api/videos -H "Authorization: Bearer $TOKEN" ...   # 201
-curl -i localhost:8080/api/videos                                              # 503
+curl -i -X POST http://localhost:8081/api/auth/refresh \
+  -H "Content-Type: application/json" -d "{\"refreshToken\":\"$REFRESH\"}"
+#  401  "reason": "refresh_token_reuse_detected"
+
+curl -i -X POST http://localhost:8081/api/auth/refresh \
+  -H "Content-Type: application/json" -d "{\"refreshToken\":\"$NEXT\"}"
+#  401 — the legitimate token died too. The family is gone.
 ```
 
-**Watch a token expire**, using the demo affordance:
+**And the price, made visible.** Stop Redis and try both paths:
 
 ```bash
-curl -s -X POST "localhost:8081/api/auth/login?ttlSeconds=5" -H "Content-Type: application/json" \
-  -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
-# wait 7 seconds, publish → 401 "Jwt expired at ..."
+docker stop xtrimtube-redis-1
+curl -X POST localhost:8080/api/videos -H "Authorization: Bearer $ACCESS" \
+  -H "Content-Type: application/json" -d '{"title":"Still fine","durationSeconds":60}'  # 201
+curl -i -X POST localhost:8081/api/auth/refresh \
+  -H "Content-Type: application/json" -d "{\"refreshToken\":\"$NEXT\"}"                  # 503
+docker start xtrimtube-redis-1
 ```
 
 ## What this episode deliberately does NOT do
 
-**No revocation.** A token is good until it expires — banning a user or changing a password
-changes nothing for 15 minutes, and "log out" only deletes the client's copy. Refresh
-tokens and a revocation list are episode 8, and they buy that back at a deliberate cost.
+**No denylist for access tokens.** Nothing checks a store per request, so revoking a user does
+not stop them for up to 60 seconds. Making it instant would cost a lookup on every call —
+precisely the thing episodes 6 and 7 removed.
 
-**No gateway.** Every service validates for itself. Episode 9 adds an edge that also
-validates, which does not replace this — a gateway is not a trust boundary for what sits
-behind it.
+**No gateway involvement.** Episode 9 puts an edge in front of everything; it must *not* start
+checking a denylist per request either, or it reintroduces the cost this episode is shaped to
+avoid.
 
-**No key management.** The keypair is generated at boot, so restarting identity-service
-rotates it. New tokens work immediately; old ones keep working too, because the monolith
-cached the previous public key and cannot be told to forget it. Real key custody is a KMS.
+**No rate limiting on `/api/auth/*`.** Login and refresh are now the two most attackable
+endpoints in the platform. Episode 10.
 
-**No roles or scopes.** One claim, `channel`, and one rule that uses it. Fine-grained
-authorization is a later episode; this one is about proving identity, not modelling it.
+**No sender-constrained tokens.** RFC 9700 offers DPoP or mTLS as the alternative to rotation.
+Both need infrastructure this series has not built.
 
 ## Already here, from earlier episodes
 
 | From | What | Where |
 | --- | --- | --- |
-| Episode 6 | Two databases, and the composition that pays for them | [docs/patterns/database-per-service.md](docs/patterns/database-per-service.md) |
+| Episode 7 | The access tokens this episode shortens, and the local verification it preserves | [docs/patterns/stateless-auth.md](docs/patterns/stateless-auth.md) |
+| Episode 6 | Two databases, and the rule that services do not share one | [docs/patterns/database-per-service.md](docs/patterns/database-per-service.md) |
 | Episode 5 | The extraction, and the facade that kept the old address | [`services/identity-service/`](services/identity-service) |
-| Episode 4 | Postgres, profiles, healthchecks | [`infra/`](infra) |
-| Episode 3 | The context map | [docs/context-map.md](docs/context-map.md) |
+| Episode 4 | Compose, profiles, healthchecks — and Redis, which was optional until now | [`infra/`](infra) |
 | Episode 2 | The monolith itself | [`monolith/`](monolith) |
 | Episode 1 | Requirements and the target architecture | [docs/blueprint.md](docs/blueprint.md) |
 
 ## Where this goes next
 
-**Episode 8 — Refresh Tokens & OAuth2 Done Right.** This episode's one real weakness is
-that a stolen token cannot be taken back. Episode 8 pairs a short access token with a
-longer refresh token and a revocation list — buying revocation back where it is cheap,
-rather than paying for it on every request.
+**Episode 9 — the API Gateway.** Three services and counting, each on its own port, each
+validating tokens for itself. A gateway puts one address in front of them — without becoming
+a place where the per-request lookup sneaks back in.
 
 ---
 

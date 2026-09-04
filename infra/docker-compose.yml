@@ -70,9 +70,14 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
+  # Episode 8 moved Redis from `cache` into `core`. In episode 4 it was scaffolding for a
+  # caching episode that had not happened yet; now it holds the refresh tokens, so login
+  # and refresh both stop working without it. A service that authentication depends on does
+  # not belong behind an optional profile — and pretending otherwise would mean the demo
+  # only works for people who happened to read the compose file.
   redis:
     image: redis:7-alpine
-    profiles: ["cache"]
+    profiles: ["core"]
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
       - "${REDIS_PORT:-6379}:6379"
