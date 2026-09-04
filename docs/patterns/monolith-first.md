@@ -50,6 +50,8 @@ mvn spring-boot:run
 No container, no database server, nothing to start first. Then:
 
 ```bash
+# NOTE: on this branch 8080 is the gateway (episode 9) and the monolith is on 8082.
+# These commands still work — the gateway forwards them — which is the point of a front door.
 curl localhost:8080/api/whoami    # one pid, two contexts, in-process database
 curl localhost:8080/api/videos    # video metadata joined to channel metadata
 curl localhost:8080/api/channels

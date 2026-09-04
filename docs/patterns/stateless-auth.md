@@ -109,7 +109,7 @@ Written for bash; the PowerShell equivalents are in
 ```bash
 cd infra && docker compose --profile core up -d --wait
 cd ../services/identity-service && mvn spring-boot:run                 # 8081
-cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8080
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8082 — 8080 is the gateway from episode 9
 ```
 
 **Log in**, and keep the token:

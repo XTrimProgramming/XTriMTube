@@ -15,6 +15,7 @@ added, in what reading order, and how to run it.
 | 6 | Database per Service | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
 | 7 | Stateless Auth with JWT | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
 | 8 | Refresh Tokens & OAuth2 Done Right | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
+| 9 | The API Gateway Pattern | `ep-09-api-gateway` | [Watch](https://youtu.be/OmlmqMXASRI) |
 
 ```bash
 git checkout ep-02-monolith-first    # then open EPISODE.md
@@ -24,7 +25,8 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 | Area | What it is | From |
 | --- | --- | --- |
-| [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process, 17 tests | Episode 2 |
+| [`services/gateway/`](services/gateway) | **The front door — port 8080.** NestJS: routing, auth at the edge, request ids | Episode 9 |
+| [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process on **8082**, 17 tests | Episodes 2, 9 |
 | [`services/identity-service/`](services/identity-service) | Channels, users, and the platform's token issuer — its own process, its own Postgres, and Redis for refresh tokens, port 8081 | Episodes 5-8 |
 | [`infra/`](infra) | The development environment — two Postgres servers **and Redis**, all in the `core` profile now | Episodes 4, 6, 8 |
 | [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
@@ -37,14 +39,16 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 Commands are written for bash — Linux, macOS, or Git Bash / WSL on Windows. The five that
 differ on PowerShell are listed in [running on any OS](docs/running-on-any-os.md).
 
-**Since episode 6 this needs Docker.** The two services own separate databases, and half of
-every video response comes from the other service — so no single process can answer
-`/api/videos` on its own any more. Three terminals:
+**Since episode 6 this needs Docker**, and since episode 9 there is a gateway in front. The
+services own separate databases, half of every video response comes from another service, and
+callers talk to **one** address — 8080 — regardless of which service actually answers. Four
+terminals:
 
 ```bash
 cd infra && docker compose --profile core up -d --wait   # 3 containers: 2x Postgres + Redis
 cd ../services/identity-service && mvn spring-boot:run   # 8081
-cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8080
+cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8082 — behind the gateway
+cd ../services/gateway && npm install && npm run build && npm start      # 8080 — the front door
 ```
 
 Reading is public:
@@ -84,10 +88,10 @@ for a genuinely dependency-free run.
 
 ## What is coming
 
-Episode 9 puts an API gateway in front of all of it. Three services, three ports, and every
-caller currently needing to know which one answers what — while each service goes on
-validating tokens for itself, because a gateway is not a trust boundary for what sits behind
-it and must not become the place a per-request lookup sneaks back in.
+Episode 10 puts rate limiting at the gateway, where it belongs — and it is the first real test
+of the rule episode 9 just set. A rate limiter genuinely does want shared state, so the
+interesting question is why that is a different trade from the revocation denylist episodes 7
+and 8 refused.
 
 ---
 

@@ -34,6 +34,7 @@ about it.
 | [Database per service](database-per-service.md) | 6 | `ep-06-database-per-service` |
 | [Stateless authentication](stateless-auth.md) | 7 | `ep-07-stateless-auth-jwt` |
 | [Refresh token rotation](refresh-token-rotation.md) | 8 | `ep-08-refresh-tokens` |
+| [API gateway](api-gateway.md) | 9 | `ep-09-api-gateway` |
 
 *Each episode adds one. If you are on a single episode's branch,
 [`EPISODE.md`](../../EPISODE.md) at the repo root lists everything that episode added.*

@@ -65,6 +65,7 @@ The two documentation folders each explain themselves too:
 | 6 | Database per Service: The Join Finally Breaks | [Database per service](docs/patterns/database-per-service.md) | `ep-06-database-per-service` | [Watch](https://youtu.be/3OnGkdH-GPA) |
 | 7 | Stateless Auth: Login That Survives an Outage | [Stateless authentication](docs/patterns/stateless-auth.md) | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
 | 8 | Refresh Tokens: Catching a Stolen Session | [Refresh token rotation](docs/patterns/refresh-token-rotation.md) | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
+| 9 | API Gateway: One Door, and Why It Isn't Your Lock | [API gateway](docs/patterns/api-gateway.md) | `ep-09-api-gateway` | [Watch](https://youtu.be/OmlmqMXASRI) |
 
 *(The table grows one row per published episode.)*
 

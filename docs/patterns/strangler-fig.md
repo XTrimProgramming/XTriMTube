@@ -83,7 +83,7 @@ Three terminals: Postgres, the monolith, the service.
 
 ```bash
 cd infra && docker compose --profile core up -d --wait
-cd ../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run          # 8080
+cd ../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run # 8082 — 8080 is the gateway from episode 9
 cd ../services/identity-service && mvn spring-boot:run                        # 8081
 ```
 
