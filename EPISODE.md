@@ -16,6 +16,7 @@ added, in what reading order, and how to run it.
 | 7 | Stateless Auth with JWT | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
 | 8 | Refresh Tokens & OAuth2 Done Right | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
 | 9 | The API Gateway Pattern | `ep-09-api-gateway` | [Watch](https://youtu.be/OmlmqMXASRI) |
+| 10 | Rate Limiting at the Edge | `ep-10-rate-limiting` | [Watch](https://youtu.be/XPE2GFkYEWg) |
 
 ```bash
 git checkout ep-02-monolith-first    # then open EPISODE.md
@@ -25,10 +26,10 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 
 | Area | What it is | From |
 | --- | --- | --- |
-| [`services/gateway/`](services/gateway) | **The front door — port 8080.** NestJS: routing, auth at the edge, request ids | Episode 9 |
+| [`services/gateway/`](services/gateway) | **The front door — port 8080.** NestJS: routing, auth at the edge, request ids, and a token-bucket rate limiter that fails open | Episodes 9, 10 |
 | [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process on **8082**, 17 tests | Episodes 2, 9 |
 | [`services/identity-service/`](services/identity-service) | Channels, users, and the platform's token issuer — its own process, its own Postgres, and Redis for refresh tokens, port 8081 | Episodes 5-8 |
-| [`infra/`](infra) | The development environment — two Postgres servers **and Redis**, all in the `core` profile now | Episodes 4, 6, 8 |
+| [`infra/`](infra) | The development environment — two Postgres servers **and Redis**, all in the `core` profile now | Episodes 4, 6, 8, 10 |
 | [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
 | [`docs/context-map.md`](docs/context-map.md) | The bounded contexts, and the order they leave the monolith in | Episode 3 |
 | [`docs/patterns/`](docs/patterns/README.md) | One file per pattern the series teaches, each with an interview soundbite | Every episode |
@@ -81,6 +82,11 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/videos -ContentTyp
 ```
 </details>
 
+Since episode 10 the gateway rate-limits `/api/auth/*` — five attempts, then `429` with a
+`Retry-After`. The login above goes straight to 8081 and so is not limited; go through 8080 to
+see it. Stop Redis and the limiter [fails open](docs/adr/0009-rate-limiting-fails-open.md)
+rather than taking the platform with it.
+
 The monolith alone still starts with `mvn spring-boot:run` against in-process H2, and its
 tests need nothing at all — but anything needing a channel name will answer 503, because
 the service that owns channels is not running. Episodes 1-4 are the branches to check out
@@ -88,10 +94,9 @@ for a genuinely dependency-free run.
 
 ## What is coming
 
-Episode 10 puts rate limiting at the gateway, where it belongs — and it is the first real test
-of the rule episode 9 just set. A rate limiter genuinely does want shared state, so the
-interesting question is why that is a different trade from the revocation denylist episodes 7
-and 8 refused.
+Episode 11 ends season 2 and starts the media pipeline: chunked uploads and presigned URLs, a
+FastAPI service and MinIO, and a 500MB upload that has to survive the network being pulled out
+halfway through.
 
 ---
 

@@ -15,6 +15,7 @@ HTTP rather than a framework.
 | Routing to the right upstream | [`src/routes.ts`](src/routes.ts) — a table, and nothing else |
 | Verifying the token at the edge | [`src/auth.middleware.ts`](src/auth.middleware.ts) |
 | A request id per call, forwarded | [`src/request-id.middleware.ts`](src/request-id.middleware.ts) |
+| Rate limiting, per caller, per route class | [`src/rate-limit.middleware.ts`](src/rate-limit.middleware.ts) and [`src/token-bucket.ts`](src/token-bucket.ts) |
 
 ## What it must never do
 
@@ -23,10 +24,16 @@ gateway becomes the thing every team has to change in order to ship — a distri
 with a load balancer in front. `routes.ts` says this in the file itself, where the temptation
 will actually arise.
 
-It also performs **no lookup of any kind per request**. Verification is a signature check
-against a cached JWKS. That restraint is a promise
+**Authentication** performs no lookup of any kind per request: verification is a signature
+check against a cached JWKS. That restraint is a promise
 [ADR-0007](../../docs/adr/0007-refresh-rotation-with-reuse-detection.md) made out loud, and the
 gateway is the easiest place in the architecture to break it quietly.
+
+The **rate limiter** added in episode 10 does consult Redis on every request it guards, and
+[ADR-0009](../../docs/adr/0009-rate-limiting-fails-open.md) explains why that is a documented
+exception rather than a reversal: a limiter can fail open and lose only protection, where an
+authentication check that fails open loses correctness. It is an exception with a reason, not a
+precedent.
 
 ## It is not the security boundary
 

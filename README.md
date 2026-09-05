@@ -66,6 +66,7 @@ The two documentation folders each explain themselves too:
 | 7 | Stateless Auth: Login That Survives an Outage | [Stateless authentication](docs/patterns/stateless-auth.md) | `ep-07-stateless-auth-jwt` | [Watch](https://youtu.be/Gkh33i9lcoQ) |
 | 8 | Refresh Tokens: Catching a Stolen Session | [Refresh token rotation](docs/patterns/refresh-token-rotation.md) | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
 | 9 | API Gateway: One Door, and Why It Isn't Your Lock | [API gateway](docs/patterns/api-gateway.md) | `ep-09-api-gateway` | [Watch](https://youtu.be/OmlmqMXASRI) |
+| 10 | Rate Limiting: Fail Open, and Actually Mean It | [Rate limiting](docs/patterns/rate-limiting.md) | `ep-10-rate-limiting` | [Watch](https://youtu.be/XPE2GFkYEWg) |
 
 *(The table grows one row per published episode.)*
 
