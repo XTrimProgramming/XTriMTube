@@ -4,6 +4,8 @@ import { Module } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { authMiddleware } from './auth.middleware';
+import { rateLimitMiddleware } from './rate-limit.middleware';
+import { connectRedis } from './redis';
 import { requestIdMiddleware } from './request-id.middleware';
 import { ROUTES, routeFor } from './routes';
 
@@ -25,7 +27,19 @@ class GatewayModule {}
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(GatewayModule, { logger: ['log', 'error', 'warn'] });
 
+  // Lazy and forgiving: the gateway must route traffic whether or not Redis is up. If it is
+  // not, the limiter fails open — see rate-limit.middleware.ts and ADR-0009.
+  await connectRedis();
+
+  // Trust the proxy in front of us for req.ip. Without this every caller looks like the load
+  // balancer and they all share one bucket — which is a rate limiter that limits nobody.
+  app.set('trust proxy', true);
+
+  // Order is the design. A request id first, so everything after it can be traced — including
+  // a refusal. Then the rate limit, so a caller who is already over budget does not also cost
+  // us a signature verification. Then auth. Then the proxy, the only part that talks upstream.
   app.use(requestIdMiddleware);
+  app.use(rateLimitMiddleware);
   app.use(authMiddleware);
 
   // ONE proxy, with the routing table choosing the upstream per request.

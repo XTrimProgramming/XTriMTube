@@ -2,7 +2,7 @@
   "name": "xtrimtube-gateway",
   "version": "0.1.0",
   "private": true,
-  "description": "The XTriMTube API gateway. One address in front of every service \u2014 routing, auth at the edge, and a request id. Deliberately no business logic.",
+  "description": "The XTriMTube API gateway. One address in front of every service — routing, auth at the edge, and a request id. Deliberately no business logic.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
@@ -16,6 +16,7 @@
     "@nestjs/platform-express": "^10.4.15",
     "http-proxy-middleware": "^3.0.3",
     "jose": "^5.9.6",
+    "redis": "^4.7.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
