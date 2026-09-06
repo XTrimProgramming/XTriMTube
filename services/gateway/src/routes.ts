@@ -23,6 +23,7 @@ export interface Route {
 
 const MONOLITH = process.env.MONOLITH_URL ?? 'http://localhost:8082';
 const IDENTITY = process.env.IDENTITY_URL ?? 'http://localhost:8081';
+const MEDIA = process.env.MEDIA_URL ?? 'http://localhost:8083';
 
 export const ROUTES: readonly Route[] = [
   // Logging in cannot require being logged in. These are the only endpoints in the platform
@@ -57,6 +58,19 @@ export const ROUTES: readonly Route[] = [
     // see auth.middleware.ts. Method-level rules belong with the service that owns the
     // resource, and duplicating them here would create two places to get it wrong.
     describes: 'the catalogue',
+  },
+
+  // Episode 11. The CONTROL plane for uploads only — create, presign, status, complete,
+  // abort — all of them small JSON messages. The 500MB of video does not come through
+  // here, or through this process at all: the client PUTs it straight to object storage
+  // on :9000 using a URL this route's service signed. A gateway that proxied the bytes
+  // would buffer half a gigabyte to no purpose and hold a worker for the whole upload.
+  {
+    prefix: '/api/uploads',
+    target: MEDIA,
+    // Not public: starting an upload needs a token, and media-service verifies it again
+    // for itself. GETs pass the edge unauthenticated and are refused there — ADR-0008.
+    describes: 'upload control plane — permission in, never bytes',
   },
 
   {

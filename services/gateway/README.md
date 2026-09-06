@@ -52,12 +52,14 @@ npm run build
 npm start            # 8080
 ```
 
-It expects identity-service on 8081 and the monolith on 8082. Override with `IDENTITY_URL`,
-`MONOLITH_URL`, `IDENTITY_JWKS_URI`, `JWT_ISSUER` and `PORT`.
+It expects identity-service on 8081, the monolith on 8082 and media-service on 8083.
+Override with `IDENTITY_URL`, `MONOLITH_URL`, `MEDIA_URL`, `IDENTITY_JWKS_URI`,
+`JWT_ISSUER` and `PORT`.
 
 ```bash
 curl localhost:8080/api/videos             # -> monolith
 curl localhost:8080/api/channels           # -> identity-service
+curl localhost:8080/api/uploads            # -> media-service (control plane only)
 curl -i localhost:8080/api/videos | grep -i x-request-id
 ```
 
@@ -67,8 +69,9 @@ curl -i localhost:8080/api/videos | grep -i x-request-id
 npm test
 ```
 
-Seven tests over the routing table, run with `node --test` and no running services — including
-one that fails if the gateway ever grows a third upstream or a route that cannot explain why it
-exists. The behaviour needing real processes (proxying, token rejection, and the bypass) is
+Fifteen tests over the routing table, run with `node --test` and no running services —
+including one that fails if the set of upstreams changes without anyone noticing, or if a
+route is added that cannot explain why it exists. (Episode 11 added media-service as the
+third upstream, which is that test doing its job.) The behaviour needing real processes (proxying, token rejection, and the bypass) is
 verified against the live stack; the commands are in
 [EPISODE.md](../../EPISODE.md) on the `ep-09-api-gateway` branch.

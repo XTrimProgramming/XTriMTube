@@ -13,7 +13,7 @@ command is not here, it is identical on all three systems.
 `docker`, `docker compose`, `docker exec`, `mvn`, `psql`, `git`, and plain `curl` calls all
 take the same arguments on every platform. Most of what the series types is in this group.
 
-## The five that differ
+## The six that differ
 
 ### 1. Setting an environment variable for one command
 
@@ -92,6 +92,30 @@ kill $(lsof -t -i:8081)
 # Windows
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 8081 -State Listen |
   Select-Object -First 1 -ExpandProperty OwningProcess) -Force
+```
+
+### 6. Making a large test file (episode 11)
+
+Episode 11 uploads a 500MB file, and you need one to upload.
+
+```bash
+# Linux / macOS / Git Bash — random bytes, so nothing compresses it away
+head -c 500000000 /dev/urandom > /tmp/big.bin
+```
+
+```powershell
+# Windows — instant, because the file is allocated rather than written
+fsutil file createnew "$env:TEMP\big.bin" 500000000
+```
+
+The PowerShell version produces a **sparse** file of zeros. That is fine for testing the
+upload — 500,000,000 bytes still cross the wire — but it compresses to nothing, so do not
+use it to measure throughput anywhere real.
+
+Python works everywhere and is already installed for media-service:
+
+```bash
+python -c "open('/tmp/big.bin','wb').write(bytes(500_000_000))"
 ```
 
 ## One thing that is not a shell difference

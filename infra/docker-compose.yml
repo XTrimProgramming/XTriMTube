@@ -8,8 +8,11 @@
 # MinIO and Elasticsearch, and nobody should boot a search cluster to demo a foreign key.
 # A service with a profile starts ONLY when that profile is asked for.
 #
-#   core    postgres  — the database the app needs
-#   cache   redis     — arrives properly in the caching season (25+)
+#   core    postgres, identity-postgres, redis, minio — everything the platform needs to
+#           serve a request today. Things join `core` when they stop being optional:
+#           redis in episode 8 (it holds refresh tokens), minio in episode 11 (it holds
+#           the videos).
+#   cache   — reserved; the caching season (25+) gives it its own store
 #
 # Every service declares a healthcheck and a memory cap. The healthcheck is what makes
 # "one command" true: without `condition: service_healthy` the app races Postgres on a
@@ -89,6 +92,44 @@ services:
     mem_limit: 128m
     restart: unless-stopped
 
+  # Episode 11: object storage, and the first thing in this file that application traffic
+  # does NOT reach through the gateway. A 500MB upload goes straight from the client to
+  # port 9000; media-service only ever mints permission to write. That split — control
+  # plane through 8080, data plane direct to storage — is the whole point of the episode.
+  #
+  # In `core` rather than behind a profile, for the reason Redis moved in episode 8: from
+  # here on, uploading a video is the platform's headline feature and it does not work
+  # without this. A profile that has to be discovered is a demo that only works for people
+  # who read the compose file.
+  #
+  # MinIO is S3-compatible and the service talks to it with boto3, so the same code runs
+  # against real S3 with nothing changed but the endpoint.
+  minio:
+    image: quay.io/minio/minio:latest
+    profiles: ["core"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-xtrimtube}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-xtrimtube}
+    ports:
+      # 9000 is the S3 API — the address presigned URLs point at, so the browser or CLI
+      # doing the upload must be able to reach it directly.
+      - "${MINIO_PORT:-9000}:9000"
+      # 9001 is the web console: http://localhost:9001, same credentials. Useful on camera
+      # for showing that the object really is 500MB.
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    mem_limit: 512m
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   identity-data:
+  minio-data:

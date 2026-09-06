@@ -19,3 +19,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
+
+# Cygwin/MSYS crash dumps — litter, and they show up in the filmed file tree.
+*.stackdump

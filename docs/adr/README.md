@@ -41,6 +41,7 @@ Every file here has the same three sections:
 | [0007](0007-refresh-rotation-with-reuse-detection.md) | Refresh tokens rotate; reuse revokes the whole family | 8 | accepted |
 | [0008](0008-gateway-takes-the-front-door.md) | The gateway takes port 8080, and is never the security boundary | 9 | accepted |
 | [0009](0009-rate-limiting-fails-open.md) | The gateway rate-limits with shared state, and fails open | 10 | accepted |
+| [0010](0010-uploads-bypass-the-api.md) | Video bytes never pass through the API tier, and completion is verified | 11 | accepted |
 
 *New ADRs are added by the episode that makes the decision. If you are reading a single
 episode's branch, [`EPISODE.md`](../../EPISODE.md) at the repo root lists what that episode

@@ -1,137 +1,160 @@
-# You are on Episode 10 — Rate Limiting at the Edge
+# You are on Episode 11 — Chunked Uploads & Presigned URLs
 
-**Branch:** `ep-10-rate-limiting` · **Video:** https://youtu.be/XPE2GFkYEWg ·
-**Pattern:** [Rate limiting](docs/patterns/rate-limiting.md)
+**Branch:** `ep-11-chunked-uploads` · **Video:** https://youtu.be/yoaV-y9SkU4 ·
+**Pattern:** [Chunked uploads](docs/patterns/chunked-uploads.md)
 
 > Every episode branch has this file at the root, rewritten for that episode. It tells you
 > exactly which files that episode added, in what order to read them, and how to run it.
 
 ## What this episode is about
 
-`/api/auth/login` runs bcrypt on purpose. That slowness is what makes offline password guessing
-expensive — and it means a few hundred concurrent attempts is a credential-stuffing attack and
-a denial of service at the same time. Until now it had no limit at all.
+Ten episodes in, this platform can describe a video and has never been able to receive
+one. `POST /api/videos` takes a title and a duration.
 
-But the more interesting problem is one this episode inherits. Episode 9 said the gateway does
-**no lookup per request**, and named this episode as the test — because a rate limiter across
-several gateway instances genuinely needs shared state.
+The obvious fix — post the file to a service — breaks four things at once. 500MB has to be
+buffered somewhere. A worker is held for the whole upload. Any failure loses all of it,
+because one request has no memory of how far it got. And there is no progress to show.
 
-So the question is not "how do we rate-limit". It is **why is a limiter allowed to do the thing
-a revocation denylist was forbidden to do?** The answer is that their failure modes are
-opposite: a denylist that fails open is a lie, while a limiter that fails open still did its job
-every second the store was up.
+So the bytes do not go through the API at all. media-service opens a multipart upload and
+hands back short-lived URLs, one per part, signed with its own credentials; the client
+`PUT`s each part **straight to object storage**. Control plane through 8080, data plane to
+9000, and they never mix.
 
-**The proof:** hammer login and watch 200s turn into 429s. Then stop Redis and hammer it again —
-**zero** 429s, reads still returning 200 in twenty milliseconds. The limiter stops limiting
-instead of stopping the platform.
+That buys the obvious win and creates the interesting problem, which is what this episode
+is really about: **once your service is off the data path, it no longer knows what
+happened.** It can only ask. A `complete` endpoint that takes the client's word for it
+will assemble a partial file that looks perfectly fine in a listing.
+
+**The proof:** upload 500MB, kill it mid-flight, resume. It skips what storage already has
+and finishes — and the completed object's ETag is **identical** to an uninterrupted
+upload's. Then claim you finished without uploading anything, and watch it refused.
+
+This is also the first Python service in the series, and the first time a client talks to
+something other than the gateway.
 
 ## Read these — new in this episode, in this order
 
 | # | File | Why |
 | --- | --- | --- |
-| 1 | [docs/patterns/rate-limiting.md](docs/patterns/rate-limiting.md) | The pattern, the seven mechanics, and the trap hiding inside "fail open" |
-| 2 | [token-bucket.ts](services/gateway/src/token-bucket.ts) | **The algorithm** — and the Lua that makes it atomic, with why it is not an `INCR` |
-| 3 | [rate-limit.middleware.ts](services/gateway/src/rate-limit.middleware.ts) | Budgets by cost, caller identity, and why this is permitted where a denylist was not |
-| 4 | [redis.ts](services/gateway/src/redis.ts) | `disableOfflineQueue` — one line, and the reason failing open is real rather than claimed |
-| 5 | [main.ts](services/gateway/src/main.ts) | Middleware order: request id, **limit**, auth, proxy |
-| 6 | [token-bucket.test.ts](services/gateway/test/token-bucket.test.ts) | Burst, refill, per-caller isolation, and the fail-open contract |
-| 7 | [docs/adr/0009-rate-limiting-fails-open.md](docs/adr/0009-rate-limiting-fails-open.md) | Why a limiter may sit on the request path when a denylist may not |
+| 1 | [docs/patterns/chunked-uploads.md](docs/patterns/chunked-uploads.md) | The pattern, the seven mechanics, and the two things that are easy to get wrong |
+| 2 | [app/uploads.py](services/media-service/app/uploads.py) | **The five endpoints** — the server-chosen key, the per-call authorization, the verified completion |
+| 3 | [app/storage.py](services/media-service/app/storage.py) | The S3 calls, and why presigning uses a different client from everything else |
+| 4 | [app/config.py](services/media-service/app/config.py) | The 5 MiB floor, refused at startup instead of at the end of a 500MB upload |
+| 5 | [app/auth.py](services/media-service/app/auth.py) | Episode 7's RS256 verification, in Python — because the gateway is not the boundary |
+| 6 | [scripts/upload.py](services/media-service/scripts/upload.py) | The client half: chunking, progress, and resume in ~150 lines |
+| 7 | [tests/test_uploads.py](services/media-service/tests/test_uploads.py) | Privilege escalation four ways, and completion refused without parts |
+| 8 | [docs/adr/0010-uploads-bypass-the-api.md](docs/adr/0010-uploads-bypass-the-api.md) | Why there is no uploads database, and why the client's word is not evidence |
 
-Tests: 13 in the gateway, 24 in identity-service, 17 in the monolith.
+Tests: 32 in media-service, 15 in the gateway, 24 in identity-service, 17 in the monolith.
 
 ## Run it
 
-Commands are written for bash — Linux, macOS, or Git Bash / WSL on Windows. The few that differ
-on PowerShell are in [running on any OS](docs/running-on-any-os.md).
+Commands are written for bash — Linux, macOS, or Git Bash / WSL on Windows. The few that
+differ on PowerShell are in [running on any OS](docs/running-on-any-os.md).
+
+`core` now brings up **four** containers: two Postgres, Redis, and MinIO.
 
 ```bash
 cd infra && docker compose --profile core up -d --wait
 cd ../services/identity-service && mvn spring-boot:run                   # 8081
 cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8082
-cd ../services/gateway && npm run build && npm start                     # 8080
+cd ../services/media-service && pip install -e ".[dev]" && uvicorn app.main:app --port 8083
+cd ../gateway && npm run build && npm start                              # 8080
 ```
 
-**Hammer login.** The auth bucket holds five tokens and refills one every five seconds:
+**Upload 500MB and kill it mid-flight.** `--throttle-mbps` slows the client on purpose — over
+loopback this finishes in about six seconds, which is nothing like the connection the
+pattern exists for:
 
 ```bash
-for i in $(seq 1 12); do
-  curl -s -o /dev/null -w "%{http_code} " -X POST localhost:8080/api/auth/login \
-    -H 'Content-Type: application/json' \
-    -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
-done; echo
-# 200 200 200 200 200 429 429 429 429 429 429 429
+head -c 500000000 /dev/urandom > /tmp/big.bin        # not in the repo — it is 500MB
+cd services/media-service
+python scripts/upload.py /tmp/big.bin --throttle-mbps 6
+# part   4/30   64.0MB/476.8MB   13.4%  6.0MB/s
+# ^C
+# interrupted — the parts already uploaded are safe. resume with:
+#   python scripts/upload.py /tmp/big.bin --resume
 ```
 
-**A refusal says when to come back:**
+**Resume it:**
 
 ```bash
-curl -i -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
-# HTTP/1.1 429 Too Many Requests
-# X-RateLimit-Limit: 5
-# X-RateLimit-Remaining: 0
-# Retry-After: 5
+python scripts/upload.py /tmp/big.bin --resume            # reads the sidecar handle
+# resuming: 5 parts already in storage, 25 to go
+# stored    500000000 bytes  (etag 957a0904e70f56e56cd94d7c90be760f-30)
 ```
 
-Reads have their own, far larger bucket, so browsing the catalogue is unaffected while login is
-throttled. Wait five seconds and one token is back.
+**Your hash will be different** — `/dev/urandom` gave you a different file. Two things in
+that line are not: the byte count, and the `-30` suffix, which is the part count and is how
+an S3 ETag tells you an object was assembled from a multipart upload.
 
-**Then the part worth watching — stop Redis and hammer it again:**
+The claim worth checking yourself is that the hash is the same one an **uninterrupted**
+upload of *that same file* produces. Upload `big.bin` again without killing it and compare:
+resuming does not approximate the file, it reproduces it byte for byte.
+
+**Then the part worth watching — say you are finished without uploading anything:**
 
 ```bash
-docker stop xtrimtube-redis-1
+TOKEN=$(curl -s -X POST localhost:8081/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}' \
+  | grep -o '"accessToken" : "[^"]*"' | cut -d'"' -f4)
 
-for i in $(seq 1 12); do
-  curl -s -o /dev/null -w "%{http_code} " -X POST localhost:8080/api/auth/login \
-    -H 'Content-Type: application/json' \
-    -d '{"email":"creator@xtrimtube.dev","password":"supersecret1"}'
-done; echo
-#  not one 429 — the limiter is refusing nothing
+NEW=$(curl -s -X POST localhost:8080/api/uploads -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"filename":"fake.mp4","sizeBytes":100000000}')
 
-curl -s -o /dev/null -w "%{http_code}\n" localhost:8080/api/videos    # 200, in ~0.02s
-docker start xtrimtube-redis-1
+# FastAPI returns compact JSON, so no jq needed — the same trick as the token above.
+UPLOAD=$(echo "$NEW" | grep -o '"uploadId":"[^"]*"' | cut -d'"' -f4)
+KEY=$(echo "$NEW" | grep -o '"key":"[^"]*"' | cut -d'"' -f4)
+
+curl -s -X POST "localhost:8080/api/uploads/$UPLOAD/complete" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"key\":\"$KEY\",\"partCount\":7}"
+# {"status":409,"reason":"parts_missing","message":"Storage has 0 of 7 parts.",
+#  "missing":[1,2,3,4,5,6,7],"rejectedBy":"media-service"}
 ```
 
-The gateway logs the transition both ways: `limiter is failing OPEN`, then
-`redis connected — limiter enforcing`.
+And the bypass, one more time: a forged token sent straight to media-service on 8083,
+never touching the gateway, is still `401`. The gateway is a layer, not the boundary
+([ADR-0008](docs/adr/0008-gateway-takes-the-front-door.md)).
 
-> Those logins answer **503** while Redis is down, and not from the gateway. Logging in issues a
-> refresh token, and those live in Redis since episode 8 — so this is
-> [ADR-0007](docs/adr/0007-refresh-rotation-with-reuse-detection.md)'s accepted cost showing up
-> on camera. The limiter passed the request through; the failure after that belongs to somebody
-> else's dependency. The read path, which needs no Redis, is 200 throughout.
+The MinIO console is at `http://localhost:9001` — user and password `xtrimtube` — if you
+want to see the object and its size for yourself.
 
 ## What this episode deliberately does NOT do
 
-**No denylist, still.** The limiter may consult Redis per request because it can fail open. An
-authentication check cannot, which is why ADR-0008's rule stands and this is a documented
-exception rather than a reversal.
+**It does not attach the uploaded object to a video.** Nothing in the catalogue mentions
+the key, so what this episode produces is, honestly, litter in a bucket. Closing that gap
+by having the client tell the monolith its key would mean the monolith trusting an
+identifier it cannot verify — the exact mistake this episode is about. It needs an
+**event** from the completion instead, which is episode 12.
 
-**No per-user quotas or tiers.** One bucket for auth, one for everything else. Plans, quotas and
-metering are a product feature, not this pattern.
+**No transcoding, no thumbnails, no playback.** The object is whatever bytes were sent.
+Turning it into something a browser can play is episodes 12 and 13.
 
-**No adaptive limiting or load shedding.** The numbers are fixed and, honestly, guesses until
-there is real traffic to measure — which is the observability episode.
+**No virus scanning or content inspection.** That is a consequence of the pattern rather
+than an omission: if the bytes never touch you, anything you want to do to them happens
+afterwards, triggered by an event.
 
-**No distributed coordination beyond Redis.** One Redis is a single point for the limiter; that
-it fails open is precisely what makes that acceptable.
+**No lifecycle rule for abandoned uploads.** `DELETE /api/uploads/{id}` exists, but nothing
+sweeps up an upload whose client simply vanished — and those parts are stored, are billed,
+and do not appear in a bucket listing. On real S3 that lifecycle policy is not optional.
 
 ## Already here, from earlier episodes
 
 | From | What | Where |
 | --- | --- | --- |
-| Episode 9 | The gateway this lives in, and the rule this episode had to justify | [docs/patterns/api-gateway.md](docs/patterns/api-gateway.md) |
-| Episode 8 | Redis, and the refresh tokens that explain the 503 above | [docs/patterns/refresh-token-rotation.md](docs/patterns/refresh-token-rotation.md) |
-| Episode 7 | The tokens the gateway verifies after the limiter has passed a request | [docs/patterns/stateless-auth.md](docs/patterns/stateless-auth.md) |
-| Episode 6 | Two databases, and the rule that services do not share one | [docs/patterns/database-per-service.md](docs/patterns/database-per-service.md) |
-| Episode 4 | Compose, profiles, healthchecks | [`infra/`](infra) |
+| Episode 10 | The limiter whose budget this episode's traffic shape had to respect | [docs/patterns/rate-limiting.md](docs/patterns/rate-limiting.md) |
+| Episode 9 | The gateway the control plane goes through — and only the control plane | [docs/patterns/api-gateway.md](docs/patterns/api-gateway.md) |
+| Episode 7 | The token whose `channel` claim decides where an upload may land | [docs/patterns/stateless-auth.md](docs/patterns/stateless-auth.md) |
+| Episode 6 | The rule that a service owns its own storage | [docs/patterns/database-per-service.md](docs/patterns/database-per-service.md) |
+| Episode 4 | Compose, profiles, healthchecks — MinIO joins `core` here | [`infra/`](infra) |
 | Episode 2 | The monolith itself | [`monolith/`](monolith) |
 
 ## Where this goes next
 
-**Episode 11 — Chunked Uploads & Presigned URLs.** Season 2 ends here and the media pipeline
-begins: a FastAPI service and MinIO, and a 500MB upload that has to survive the network being
-pulled out halfway through.
+**Episode 12 — Competing Consumers.** The uploaded object needs somebody to notice it:
+transcoding workers pulling from a queue, three of them splitting the jobs live — and the
+event that finally connects a key in a bucket to a row in the catalogue.
 
 ---
 
