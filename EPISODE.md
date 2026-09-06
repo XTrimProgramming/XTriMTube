@@ -17,6 +17,7 @@ added, in what reading order, and how to run it.
 | 8 | Refresh Tokens & OAuth2 Done Right | `ep-08-refresh-tokens` | [Watch](https://youtu.be/KecIhUBwmAg) |
 | 9 | The API Gateway Pattern | `ep-09-api-gateway` | [Watch](https://youtu.be/OmlmqMXASRI) |
 | 10 | Rate Limiting at the Edge | `ep-10-rate-limiting` | [Watch](https://youtu.be/XPE2GFkYEWg) |
+| 11 | Chunked Uploads & Presigned URLs | `ep-11-chunked-uploads` | [Watch](https://youtu.be/yoaV-y9SkU4) |
 
 ```bash
 git checkout ep-02-monolith-first    # then open EPISODE.md
@@ -29,7 +30,8 @@ git checkout ep-02-monolith-first    # then open EPISODE.md
 | [`services/gateway/`](services/gateway) | **The front door — port 8080.** NestJS: routing, auth at the edge, request ids, and a token-bucket rate limiter that fails open | Episodes 9, 10 |
 | [`monolith/`](monolith) | The catalogue: videos, and only videos. One Spring Boot process on **8082**, 17 tests | Episodes 2, 9 |
 | [`services/identity-service/`](services/identity-service) | Channels, users, and the platform's token issuer — its own process, its own Postgres, and Redis for refresh tokens, port 8081 | Episodes 5-8 |
-| [`infra/`](infra) | The development environment — two Postgres servers **and Redis**, all in the `core` profile now | Episodes 4, 6, 8, 10 |
+| [`services/media-service/`](services/media-service) | **Uploads — port 8083.** FastAPI: presigned URLs and multipart, and it never carries a byte of video | Episode 11 |
+| [`infra/`](infra) | The development environment — two Postgres servers, Redis **and MinIO**, all in the `core` profile now | Episodes 4, 6, 8, 10, 11 |
 | [`docs/blueprint.md`](docs/blueprint.md) | Requirements, capacity math, and the architecture we build toward | Episode 1 |
 | [`docs/context-map.md`](docs/context-map.md) | The bounded contexts, and the order they leave the monolith in | Episode 3 |
 | [`docs/patterns/`](docs/patterns/README.md) | One file per pattern the series teaches, each with an interview soundbite | Every episode |
@@ -46,10 +48,11 @@ callers talk to **one** address — 8080 — regardless of which service actuall
 terminals:
 
 ```bash
-cd infra && docker compose --profile core up -d --wait   # 3 containers: 2x Postgres + Redis
+cd infra && docker compose --profile core up -d --wait   # 4 containers: 2x Postgres, Redis, MinIO
 cd ../services/identity-service && mvn spring-boot:run   # 8081
 cd ../../monolith && SPRING_PROFILES_ACTIVE=docker mvn spring-boot:run   # 8082 — behind the gateway
-cd ../services/gateway && npm install && npm run build && npm start      # 8080 — the front door
+cd ../services/media-service && pip install -e ".[dev]" && uvicorn app.main:app --port 8083
+cd ../gateway && npm install && npm run build && npm start                # 8080 — the front door
 ```
 
 Reading is public:
@@ -94,9 +97,9 @@ for a genuinely dependency-free run.
 
 ## What is coming
 
-Episode 11 ends season 2 and starts the media pipeline: chunked uploads and presigned URLs, a
-FastAPI service and MinIO, and a 500MB upload that has to survive the network being pulled out
-halfway through.
+Episode 12 gives the uploaded object somebody to notice it: transcoding workers pulling from
+a queue, three of them splitting the jobs live — and the event that finally connects a key in
+a bucket to a row in the catalogue.
 
 ---
 

@@ -97,7 +97,7 @@ timeout is 60, so a dead store will hang the login path for a full minute unless
 ## How to see it work
 
 ```bash
-cd infra && docker compose --profile core up -d --wait   # now three containers: two Postgres, one Redis
+cd infra && docker compose --profile core up -d --wait   # `core` gained Redis in this episode
 cd ../services/identity-service && mvn spring-boot:run   # 8081
 ```
 

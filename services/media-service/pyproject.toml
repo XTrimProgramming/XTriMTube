@@ -1,0 +1,34 @@
+[project]
+name = "media-service"
+version = "0.11.0"
+description = "XTriMTube media-service — chunked uploads and presigned URLs (episode 11)"
+requires-python = ">=3.11"
+
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    # boto3, NOT the minio SDK. Presigned URLs and multipart upload are S3 APIs; written
+    # this way the code runs unchanged against real S3 and the only thing that changes is
+    # the endpoint. MinIO is the local stand-in, not a different thing to learn.
+    "boto3>=1.34",
+    # Same job jose does in the gateway and Spring's decoder does in the monolith: verify
+    # an RS256 token against identity-service's published JWKS. Every service verifies for
+    # itself — ADR-0006, ADR-0008.
+    "pyjwt[crypto]>=2.8",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Quiet enough to read on camera.
+addopts = "-q"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]

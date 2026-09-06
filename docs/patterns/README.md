@@ -36,6 +36,7 @@ about it.
 | [Refresh token rotation](refresh-token-rotation.md) | 8 | `ep-08-refresh-tokens` |
 | [API gateway](api-gateway.md) | 9 | `ep-09-api-gateway` |
 | [Rate limiting](rate-limiting.md) | 10 | `ep-10-rate-limiting` |
+| [Chunked uploads](chunked-uploads.md) | 11 | `ep-11-chunked-uploads` |
 
 *Each episode adds one. If you are on a single episode's branch,
 [`EPISODE.md`](../../EPISODE.md) at the repo root lists everything that episode added.*
